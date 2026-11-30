@@ -3,9 +3,8 @@ from typing import Any, Iterable, Optional, Self, cast
 
 import jax
 import jax.numpy as jnp
-from jaxtyping import ScalarLike
 
-from ._internal import _update_field
+from ._internal import _overrides, _update_field
 from ._types import ComplexArrayLike, ComplexScalarLike, RealScalarLike
 from .control import AbstractControl, ConstantControl
 from .exponentiators.base import Order, min_order
@@ -22,27 +21,28 @@ type QuasiOperatorLike[S: AbstractState[Any]] = (
 
 class AbstractQuasiOperator[S: AbstractState[Any]](ExpressionTree["AbstractQuasiOperator", S]):
     @abstractmethod
+    def evaluate(self, t: RealScalarLike, y: S) -> Operator[S]:
+        pass
+
+    @abstractmethod
     def quadrature(
         self, t_quad: ComplexArrayLike, weights: ComplexArrayLike, y_nodes: Iterable[S]
     ) -> Operator[S]:
         pass
+
+    def __call__(self, t: RealScalarLike, y: S) -> Operator[S]:
+        return self.evaluate(t, y)
 
     def flow(self, h: ComplexScalarLike, y: S) -> S:
         raise NotImplementedError
 
     @property
     def has_flow(self) -> bool:
-        return False
+        return _overrides(type(self), "flow", AbstractQuasiOperator)
 
     @property
     def flow_order(self) -> Order:
         return None
-
-    def evaluate(self, t: ScalarLike, y: S) -> Operator[S]:
-        return self.quadrature(jnp.atleast_1d(t), jnp.ones(1), [y])
-
-    def __call__(self, t: ScalarLike, y: S) -> Operator[S]:
-        return self.evaluate(t, y)
 
     def __add__(self, other: QuasiOperatorLike[S]) -> AbstractQuasiOperator[S]:
         if isinstance(other, Operator) or isinstance(other, AbstractTimeVaryingOperator):
@@ -106,6 +106,15 @@ class StateIndependentQuasiOperator[S: AbstractState[Any]](AbstractQuasiOperator
         self.domain = t_op.domain
         self.t_op = t_op
 
+    def evaluate(self, t: RealScalarLike, y: S) -> Operator[S]:
+        return self.t_op(t)
+
+    def quadrature(
+        self, t_quad: ComplexArrayLike, weights: ComplexArrayLike, y_nodes: Iterable[S]
+    ) -> Operator[S]:
+
+        return self.t_op.quadrature(t_quad, weights)
+
     def flow(self, h: ComplexScalarLike, y: S) -> S:
         if not isinstance(self.t_op, ConstantTimeVaryingOperator):
             raise NotImplementedError
@@ -119,12 +128,6 @@ class StateIndependentQuasiOperator[S: AbstractState[Any]](AbstractQuasiOperator
     @property
     def flow_order(self) -> Order:
         return None
-
-    def quadrature(
-        self, t_quad: ComplexArrayLike, weights: ComplexArrayLike, y_nodes: Iterable[S]
-    ) -> Operator[S]:
-
-        return self.t_op.quadrature(t_quad, weights)
 
 
 class AddQuasiOperator[S: AbstractState[Any]](AbstractQuasiOperator[S]):
@@ -153,6 +156,10 @@ class AddQuasiOperator[S: AbstractState[Any]](AbstractQuasiOperator[S]):
 
     def with_split_method(self, split_method: AbstractSplitMethod) -> Self:
         return cast(Self, _update_field(self, "split_method", split_method))
+
+    def evaluate(self, t: RealScalarLike, y: S) -> Operator[S]:
+        (A, B) = self.children
+        return AddOperator(A(t, y), B(t, y), exponentiator=self.split_method)
 
     def quadrature(
         self, t_quad: ComplexArrayLike, weights: ComplexArrayLike, y_nodes: Iterable[S]
@@ -191,6 +198,10 @@ class ScalarMulQuasiOperator[S: AbstractState[Any]](AbstractQuasiOperator[S]):
         self.u = u
         self.domain = A.domain
         self.name = name
+
+    def evaluate(self, t: RealScalarLike, y: S) -> Operator[S]:
+        (A,) = self.children
+        return self.u(t) * A(t, y)
 
     def quadrature(
         self, t_quad: ComplexArrayLike, weights: ComplexArrayLike, y_nodes: Iterable[S]

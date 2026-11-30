@@ -8,8 +8,9 @@ import equinox as eqx
 import equinox.internal as eqxi
 import jax
 import jax.numpy as jnp
-from jaxtyping import Array, PyTree, Scalar, ScalarLike
+from jaxtyping import Array, PyTree, Scalar
 
+from ._types import RealScalarLike
 from .hilbert_space import AbstractState
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ def _step(
     t_pair: tuple[Scalar, Scalar],
     U: Propagator,
     running_cost_fn: CostFunction,
-    dt: ScalarLike,
+    dt: RealScalarLike,
 ) -> tuple[AbstractState, Scalar, Scalar]:
 
     y, cost, total = carry

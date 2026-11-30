@@ -13,7 +13,7 @@ from .base import DelegatingExponentiator, Order
 
 if TYPE_CHECKING:
     from ..operator import AddOperator, Operator
-    from ..quasi_operator import AbstractQuasiOperator, AddQuasiOperator
+    from ..quasioperator import AbstractQuasiOperator, AddQuasiOperator
 
 
 __all__ = ["Strang", "PRK_r2_s2", "PRK_r4_s6", "PRK_r6_s10"]

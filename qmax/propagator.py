@@ -6,7 +6,7 @@ import jax
 import jax.numpy as jnp
 import tqdm
 from jax.experimental import io_callback
-from jaxtyping import Array, PyTree, Scalar, ScalarLike
+from jaxtyping import Array, PyTree, Scalar
 
 from ._introspect import CountDict
 from ._types import ComplexArrayLike, RealScalarLike
@@ -144,7 +144,7 @@ class Propagator(eqx.Module):
         return jnp.linspace(self.t0, self.t1, self.num_steps + 1)
 
     def propagate_step(
-        self, t: ScalarLike, dt: ScalarLike, y: AbstractState, u_quad: Array
+        self, t: RealScalarLike, dt: RealScalarLike, y: AbstractState, u_quad: Array
     ) -> AbstractState:
 
         y_next = y

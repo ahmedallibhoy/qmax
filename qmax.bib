@@ -13,6 +13,9 @@
 @STRING{pla = "Physics Letters A"}
 @STRING{physrep = "Physics Reports"}
 
+@STRING{jchemphys = "The Journal of Chemical Physics"}
+@STRING{jctc = "Journal of Chemical Theory and Computation"}
+
 @STRING{etna = "Electronic Transactions on Numerical Analysis"}
 @STRING{jcam = "Journal of Computational and Applied Mathematics"}
 @STRING{oms = "Optimization Methods and Software"}
@@ -171,7 +174,6 @@
   pages =        {313-330},
 }
 
-
 @Comment{Composition methods --- qmax/exponentiators/composed_method.py}
 
 @Article{HY:90,
@@ -273,7 +275,6 @@
   pages =        {124844},
 }
 
-
 @Comment{Exponential integrators for quasi-linear parabolic problems}
 
 % Introduces alternative to the 2nd order scheme from FC-AI:06
@@ -314,7 +315,6 @@
   pages =        {2868-2888},
 }
 
-
 @Comment{Unitary integrators}
 
 % Proposes implicit Gauss RK methods, and projected RK methods
@@ -331,7 +331,7 @@
 
 @Comment{Collocation-based}
 
-% Need to read this properly but methods appear to be both 
+% Need to read this properly but methods appear to be both
 % implicit and require commutators
 
 @Article{AZ:99,
@@ -343,4 +343,31 @@
   volume =       36,
   number =       4,
   pages =        {1145-1182},
+}
+
+@Comment{Propagators for the time-dependent Kohn--Sham equations}
+
+@Article{AC-MALM-AR:04,
+  author =       {A. Castro and M. A. L. Marques and A. Rubio},
+  title =        {Propagators for the time-dependent {K}ohn--{S}ham
+                  equations},
+  journal =      jchemphys,
+  year =         2004,
+  volume =       121,
+  number =       8,
+  pages =        {3425-3433},
+}
+
+@Article{AGP-MALM-AR-AC:18,
+  author =       {A. {G{\'o}mez Pueyo} and M. A. L. Marques and A. Rubio
+                  and A. Castro},
+  title =        {Propagators for the time-dependent {K}ohn--{S}ham
+                  equations: {M}ultistep, {R}unge--{K}utta, exponential
+                  {R}unge--{K}utta, and commutator free {M}agnus
+                  methods},
+  journal =      jctc,
+  year =         2018,
+  volume =       14,
+  number =       6,
+  pages =        {3040-3052},
 }
