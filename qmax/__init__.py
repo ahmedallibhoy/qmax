@@ -5,6 +5,7 @@ from .controlled_operator import *
 from .direct_product import *
 from .eig import *
 from .exponentiators import *
+from .generator import *
 from .generic_quasioperators import *
 from .propagator import *
 from .quasioperator import *

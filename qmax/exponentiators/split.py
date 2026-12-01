@@ -12,9 +12,8 @@ from ..hilbert_space import AbstractState
 from .base import DelegatingExponentiator, Order
 
 if TYPE_CHECKING:
+    from ..generator import AbstractGenerator
     from ..operator import AddOperator, Operator
-    from ..quasioperator import AbstractQuasiOperator, AddQuasiOperator
-
 
 __all__ = ["Strang", "PRK_r2_s2", "PRK_r4_s6", "PRK_r6_s10"]
 
@@ -62,7 +61,7 @@ class AbstractSplitMethod[S: AbstractState[Any]](DelegatingExponentiator["AddOpe
             sched += [(b_idx, bi, 1), (a_idx, ai, 1)]
         return sched
 
-    def unpack[Op: Operator | AbstractQuasiOperator](self, op: Op) -> tuple[Op, Op]:
+    def unpack[Op: Operator | AbstractGenerator](self, op: Op) -> tuple[Op, Op]:
         if self.nest_left:
             # We flip so that the Strang method on a nested sum ((A + B) + C) expands as
             #   exp(h/2 C)exp(h/2 B)exp(hA)exp(h/2 B)exp(h/2 C)
@@ -96,7 +95,7 @@ class AbstractSplitMethod[S: AbstractState[Any]](DelegatingExponentiator["AddOpe
         A, B = self.unpack(op)
         return self.do_split(A._exp, B._exp, h, y)
 
-    def flow(self, op: AddQuasiOperator[S], h: ComplexScalarLike, y: S) -> S:
+    def flow(self, op: AbstractGenerator[S], h: ComplexScalarLike, y: S) -> S:
         A, B = self.unpack(op)
         return self.do_split(A.flow, B.flow, h, y)
 

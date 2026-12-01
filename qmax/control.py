@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 from abc import abstractmethod
 from typing import TYPE_CHECKING, Callable
 
@@ -12,7 +13,8 @@ from ._types import RealScalarLike
 from .operator import Operator
 
 if TYPE_CHECKING:
-    from .timevarying_operator import AbstractTimeVaryingOperator
+    from .generator import AbstractGenerator
+    # from .timevarying_operator import AbstractTimeVaryingOperator
 
 
 # TODO
@@ -22,17 +24,22 @@ if TYPE_CHECKING:
 __all__ = [
     "AbstractControl",
     "AbstractInterpolatedControl",
-    "ControlFunction", 
-    "ConstantControl", 
-    "PiecewiseConstantControl", 
-    "PiecewiseLinearControl"
+    "ControlFunction",
+    "ControlInput",
+    "ConstantControl",
+    "PiecewiseConstantControl",
+    "PiecewiseLinearControl",
 ]
+
+INPUT_COUNTER = itertools.count()
 
 
 class AbstractControl(eqx.Module):
     """
     Abstract base class for controls.
     """
+
+    name: str | None = eqx.field(default=None, static=True, kw_only=True)
 
     def __call__(self, t: RealScalarLike) -> RealScalarLike:
         """
@@ -44,25 +51,44 @@ class AbstractControl(eqx.Module):
         """
         return self.evaluate(t)
 
-    def __mul__(self, op: Operator) -> AbstractTimeVaryingOperator:
+    def __mul__(self, op: Operator) -> AbstractGenerator:
         if not isinstance(op, Operator):
             return NotImplemented
 
-        from .timevarying_operator import ConstantTimeVaryingOperator
+        # from .timevarying_operator import ConstantTimeVaryingOperator
+        from .generator import ConstantGenerator
 
-        return self * ConstantTimeVaryingOperator(op)
+        return self * ConstantGenerator(op)
 
-    def __rmul__(self, op: Operator) -> AbstractTimeVaryingOperator:
+    def __rmul__(self, op: Operator) -> AbstractGenerator:
         if not isinstance(op, Operator):
             return NotImplemented
 
-        from .timevarying_operator import ConstantTimeVaryingOperator
+        # from .timevarying_operator import ConstantTimeVaryingOperator
+        from .generator import ConstantGenerator
 
-        return self * ConstantTimeVaryingOperator(op)
+        return self * ConstantGenerator(op)
 
     @abstractmethod
     def evaluate(self, t: RealScalarLike) -> RealScalarLike:
         pass
+
+    def __str__(self) -> str:
+        return self.name if self.name is not None else type(self).__name__
+
+
+class ControlInput(AbstractControl):
+    uid: int = eqx.field(static=True)
+
+    def __init__(self, *, name: str | None = None):
+        self.uid = next(INPUT_COUNTER)
+        self.name = name if name is not None else f"<input_{self.uid}>"
+
+    def __lt__(self, other: ControlInput) -> bool:
+        return self.uid < other.uid
+
+    def evaluate(self, t: RealScalarLike) -> RealScalarLike:
+        raise ValueError("ControlInput cannot be evaluated")
 
 
 class ControlFunction(AbstractControl):

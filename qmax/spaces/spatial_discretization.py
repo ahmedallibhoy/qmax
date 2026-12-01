@@ -130,12 +130,12 @@ class SpatialDiscretization[S: SpatiallyDiscretizedState[Any]](AbstractHilbertSp
     def potential_energy(
         self,
         *,
-        potential_func: Optional[Callable] = None,
+        potential_fn: Optional[Callable] = None,
         potential_values: Optional[ArrayLike] = None,
         **kwargs,
     ) -> Operator[S]:
         return self.potential_type(
-            self, potential_func=potential_func, potential_values=potential_values, **kwargs
+            self, potential_fn=potential_fn, potential_values=potential_values, **kwargs
         )
 
     def position(self, axis: int = 0) -> Operator[S]:
@@ -158,19 +158,19 @@ class AbstractPotentialEnergy[S: SpatiallyDiscretizedState[Any]](AbstractHermiti
         self,
         domain: SpatialDiscretization,
         *,
-        potential_func: Optional[Callable] = None,
+        potential_fn: Optional[Callable] = None,
         potential_values: Optional[ArrayLike] = None,
     ):
         self.domain = domain
 
-        if potential_func is None and potential_values is None:
-            raise ValueError("Either potential_function or potential_values must be provided")
+        if potential_fn is None and potential_values is None:
+            raise ValueError("Either potential_fntion or potential_values must be provided")
 
-        if potential_func is not None and potential_values is not None:
-            raise ValueError("Only one of potential_function or potential_values can be provided")
+        if potential_fn is not None and potential_values is not None:
+            raise ValueError("Only one of potential_fntion or potential_values can be provided")
 
-        if potential_func is not None:
-            self.values = self.domain.eval(potential_func)
+        if potential_fn is not None:
+            self.values = self.domain.eval(potential_fn)
         else:
             self.values = potential_values  # pyright: ignore
 

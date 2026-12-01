@@ -99,6 +99,9 @@ class ExpressionTree[Node: "ExpressionTree", S: AbstractState](eqx.Module):
     def label(self) -> str:
         return self.name if self.name is not None else self.default_name
 
+    def __str__(self) -> str:
+        return self.label
+
     def __repr__(self) -> str:
         return self.tree()
 

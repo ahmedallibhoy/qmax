@@ -1,5 +1,6 @@
 from math import ceil
-from typing import Callable, Iterable, Optional
+from types import MappingProxyType
+from typing import Callable, Mapping, Optional
 
 import equinox as eqx
 import jax
@@ -11,12 +12,15 @@ from jaxtyping import Array, PyTree, Scalar
 from ._introspect import CountDict
 from ._types import ComplexArrayLike, RealScalarLike
 from .adjoint import AbstractAdjoint, ReversibleAdjoint
-from .control import AbstractControl
-from .controlled_operator import ControlledOperator
+from .control import AbstractControl, ControlInput
+
+# from .controlled_operator import ControlledOperator
+from .generator import AbstractGenerator, ConstantGenerator, OperatorLike
 from .hilbert_space import AbstractHilbertSpace, AbstractState
 from .operator import Operator
 from .timestepper import AbstractTimeStepper, Midpoint
-from .timevarying_operator import AbstractTimeVaryingOperator
+
+# from .timevarying_operator import AbstractTimeVaryingOperator
 
 # TODO: enforce batch safety of Propagator and adjoints
 
@@ -55,7 +59,7 @@ class Propagator(eqx.Module):
     Object representing the propagator $U\big(t_0, t_1; u(\cdot)\big)$ of the Schrödinger equation.
     """
 
-    op: ControlledOperator
+    op: AbstractGenerator
     t0: float = eqx.field(static=True, converter=float)
     t1: float = eqx.field(static=True, converter=float)
     num_steps: int = eqx.field(static=True)
@@ -63,7 +67,7 @@ class Propagator(eqx.Module):
 
     def __init__(
         self,
-        op: Operator | AbstractTimeVaryingOperator | ControlledOperator,
+        op: OperatorLike,
         t0: RealScalarLike,
         t1: RealScalarLike,
         *,
@@ -109,15 +113,22 @@ class Propagator(eqx.Module):
         if isinstance(op, Operator):
             if adapt:
                 op = op.adapt(self.dt)
-            op = ControlledOperator(op)
+            op = ConstantGenerator(op)
 
-        if isinstance(op, AbstractTimeVaryingOperator):
-            op = ControlledOperator(op)
+        # if isinstance(op, AbstractTimeVaryingOperator):
+        #    op = ControlledOperator(op)
 
         self.op = op
 
     def __check_init__(self):
-        self.op(self.t0, jnp.zeros((self.op.num_controls,))).check_exponentiable_tree()
+        if not self.op.is_linear:
+            raise ValueError(
+                f"Propagator is only well defined for linear operators but {self.op} is nonlinear"
+            )
+
+        y0 = self.domain.zeros()
+        u0 = {cntrl: 0.0 for cntrl in self.op.all_inputs}
+        self.op(self.t0, y0, u0).check_exponentiable_tree()
 
     @property
     def weights(self) -> ComplexArrayLike:
@@ -144,14 +155,18 @@ class Propagator(eqx.Module):
         return jnp.linspace(self.t0, self.t1, self.num_steps + 1)
 
     def propagate_step(
-        self, t: RealScalarLike, dt: RealScalarLike, y: AbstractState, u_quad: Array
+        self,
+        t: RealScalarLike,
+        dt: RealScalarLike,
+        y: AbstractState,
+        u_quad: Mapping[ControlInput, Array],
     ) -> AbstractState:
 
         y_next = y
         t_quad, _ = self.quad_rule
 
         for i in range(self.weights.shape[0]):
-            H = self.op.quadrature(t + dt * t_quad, u_quad, self.weights[i])
+            H = self.op.quadrature(t + dt * t_quad, self.weights[i], None, u_quad)
             y_next = H.exp((-1j / self.hbar) * dt, y_next)
 
         return y_next
@@ -159,7 +174,7 @@ class Propagator(eqx.Module):
     def propagate(
         self,
         y0: AbstractState,
-        controls: Iterable[AbstractControl] = (),
+        controls: Mapping[ControlInput, AbstractControl] = MappingProxyType({}),
         *,
         running_cost_fn: CostFunction = _no_cost,
         terminal_cost_fn: TerminalCostFunction = _no_term_cost,
@@ -222,20 +237,15 @@ class Propagator(eqx.Module):
                 f"num_steps={self.num_steps} is not divisible by save_every={save_every}"
             )
 
-        controls = tuple(controls)
-
-        if len(controls) != self.op.num_controls:
+        if controls.keys() != self.op.all_inputs:
             raise ValueError(
-                f"Expected {self.op.num_controls} controls but received {len(controls)}"
+                f"Expected dict with keys {self.op.all_inputs} but received {controls.keys()}"
             )
 
-        if controls:
-            t_quads = self.timestepper.eval_points(self.ts)
-            us = jnp.stack([jax.vmap(u)(self.ts) for u in controls], axis=1)
-            u_quads = jnp.stack([jax.vmap(jax.vmap(u))(t_quads) for u in controls], axis=1)
-        else:
-            us = jnp.zeros((self.num_steps + 1, 0))
-            u_quads = jnp.zeros((self.num_steps, 0, self.timestepper.num_nodes))
+        # us leaves: (num_steps + 1,), u_quads leaves: (num_steps, num_nodes)
+        t_quads = self.timestepper.eval_points(self.ts)
+        us = {k: jax.vmap(u)(self.ts) for k, u in controls.items()}
+        u_quads = {k: jax.vmap(jax.vmap(u))(t_quads) for k, u in controls.items()}
 
         if progressbar:
             BAR = (
@@ -312,10 +322,10 @@ class Propagator(eqx.Module):
 
         c = CountDict()
         t_quad, _ = self.quad_rule
-        u_quad = jnp.zeros((self.op.num_controls, self.timestepper.num_nodes))
+        u_quad = {k: jnp.zeros(self.timestepper.num_nodes) for k in self.op.all_inputs}
 
         for i in range(self.weights.shape[0]):
-            H = self.op.quadrature(t + dt * t_quad, u_quad, self.weights[i])
+            H = self.op.quadrature(t + dt * t_quad, self.weights[i], None, u_quad)
             c |= H.exp_count((-1j / self.hbar) * dt)
 
         return c
