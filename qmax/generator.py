@@ -31,7 +31,7 @@ class AbstractGenerator[S: AbstractState[Any]](ExpressionTree["AbstractGenerator
         self,
         t_quad: ComplexArrayLike,
         weights: ComplexArrayLike,
-        y_nodes: Optional[Iterable[S]],
+        y_nodes: Iterable[S],
         u_nodes: Mapping[ControlInput, RealArrayLike],
     ) -> Operator[S]:
         pass
@@ -139,7 +139,7 @@ class ConstantGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
         self,
         t_quad: ComplexArrayLike,
         weights: ComplexArrayLike,
-        y_nodes: Optional[Iterable[S]],
+        y_nodes: Iterable[S],
         u_nodes: Mapping[ControlInput, RealArrayLike],
     ) -> Operator[S]:
         return jnp.sum(weights) * self.op
@@ -184,7 +184,7 @@ class ControlledGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
         self,
         t_quad: ComplexArrayLike,
         weights: ComplexArrayLike,
-        y_nodes: Optional[Iterable[S]],
+        y_nodes: Iterable[S],
         u_nodes: Mapping[ControlInput, RealArrayLike],
     ) -> Operator[S]:
 
@@ -250,7 +250,7 @@ class AddGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
         self,
         t_quad: ComplexArrayLike,
         weights: ComplexArrayLike,
-        y_nodes: Optional[Iterable[S]],
+        y_nodes: Iterable[S],
         u_nodes: Mapping[ControlInput, RealArrayLike],
     ) -> Operator[S]:
 
@@ -315,7 +315,7 @@ class ScalarMulGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
         self,
         t_quad: ComplexArrayLike,
         weights: ComplexArrayLike,
-        y_nodes: Optional[Iterable[S]],
+        y_nodes: Iterable[S],
         u_nodes: Mapping[ControlInput, RealArrayLike],
     ) -> Operator[S]:
 

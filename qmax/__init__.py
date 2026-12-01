@@ -1,15 +1,12 @@
 from . import exponentiators, plot, spaces, utils
 from .adjoint import *
 from .control import *
-from .controlled_operator import *
 from .direct_product import *
 from .eig import *
 from .exponentiators import *
 from .generator import *
 from .generic_quasioperators import *
 from .propagator import *
-from .quasioperator import *
-from .quasipropagator import *
 from .spaces import *
 from .tensor import *
 from .timestepper import *

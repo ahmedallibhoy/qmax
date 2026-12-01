@@ -1,3 +1,4 @@
+from abc import abstractmethod
 from math import ceil
 from types import MappingProxyType
 from typing import Callable, Mapping, Optional
@@ -54,89 +55,16 @@ def _no_term_cost(t, y):
     return jnp.zeros(())
 
 
-class Propagator(eqx.Module):
-    r"""
-    Object representing the propagator $U\big(t_0, t_1; u(\cdot)\big)$ of the Schrödinger equation.
-    """
-
+class AbstractPropagator(eqx.Module):
     op: AbstractGenerator
     t0: float = eqx.field(static=True, converter=float)
     t1: float = eqx.field(static=True, converter=float)
     num_steps: int = eqx.field(static=True)
-    timestepper: AbstractTimeStepper = eqx.field(default=Midpoint(), kw_only=True)
-
-    def __init__(
-        self,
-        op: OperatorLike,
-        t0: RealScalarLike,
-        t1: RealScalarLike,
-        *,
-        num_steps: Optional[int] = None,
-        dt_max: Optional[RealScalarLike] = None,
-        timestepper: AbstractTimeStepper = Midpoint(),
-        adapt: bool = True,
-    ):
-        """
-        Constructs a Propagator.
-
-        Args:
-            op (Operator | AbstractTimeVaryingOperator | ControlledOperator): The Hamiltonian
-                of the system.
-            t0 (ScalarLike): The initial time.
-            t1 (ScalarLike): The terminal time.
-            num_steps (Optional[int]): The number of steps the integration method should take.
-                Cannot be used with `dt_max`. If `num_steps=None` and `dt_max=None` then the number
-                of steps is 1.
-            dt_max (Optional[int]):  The maximum stepsize of the integrator.
-                Cannot be used with `num_steps`.
-            timestepper (AbstractTimeStepper): The timestepping method,
-                see [Timesteppers](timesteppers.md).
-            adapt (bool): Whether the operator should be adapted.
-                This parameter is ignored if the Hamiltonian is a `AbstractTimeVaryingOperator`
-                or `ControlledOperator`.
-        """
-
-        self.t0 = float(t0)
-        self.t1 = float(t1)
-        self.timestepper = timestepper
-
-        if dt_max is not None and num_steps is not None:
-            raise ValueError("Only one of dt_max or num_steps may not be None")
-
-        if num_steps is not None:
-            self.num_steps = num_steps
-        elif dt_max is not None:
-            self.num_steps = ceil((t1 - t0) / dt_max)
-        else:
-            self.num_steps = 1
-
-        if isinstance(op, Operator):
-            if adapt:
-                op = op.adapt(self.dt)
-            op = ConstantGenerator(op)
-
-        # if isinstance(op, AbstractTimeVaryingOperator):
-        #    op = ControlledOperator(op)
-
-        self.op = op
 
     def __check_init__(self):
-        if not self.op.is_linear:
-            raise ValueError(
-                f"Propagator is only well defined for linear operators but {self.op} is nonlinear"
-            )
-
         y0 = self.domain.zeros()
         u0 = {cntrl: 0.0 for cntrl in self.op.all_inputs}
         self.op(self.t0, y0, u0).check_exponentiable_tree()
-
-    @property
-    def weights(self) -> ComplexArrayLike:
-        return self.timestepper.weights
-
-    @property
-    def quad_rule(self) -> tuple[ComplexArrayLike, ComplexArrayLike]:
-        return self.timestepper.quad_rule
 
     @property
     def dt(self) -> float:
@@ -154,6 +82,12 @@ class Propagator(eqx.Module):
     def ts(self) -> Array:
         return jnp.linspace(self.t0, self.t1, self.num_steps + 1)
 
+    @property
+    @abstractmethod
+    def t_quads(self) -> Array:
+        pass
+
+    @abstractmethod
     def propagate_step(
         self,
         t: RealScalarLike,
@@ -161,15 +95,7 @@ class Propagator(eqx.Module):
         y: AbstractState,
         u_quad: Mapping[ControlInput, Array],
     ) -> AbstractState:
-
-        y_next = y
-        t_quad, _ = self.quad_rule
-
-        for i in range(self.weights.shape[0]):
-            H = self.op.quadrature(t + dt * t_quad, self.weights[i], None, u_quad)
-            y_next = H.exp((-1j / self.hbar) * dt, y_next)
-
-        return y_next
+        pass
 
     def propagate(
         self,
@@ -242,10 +168,8 @@ class Propagator(eqx.Module):
                 f"Expected dict with keys {self.op.all_inputs} but received {controls.keys()}"
             )
 
-        # us leaves: (num_steps + 1,), u_quads leaves: (num_steps, num_nodes)
-        t_quads = self.timestepper.eval_points(self.ts)
         us = {k: jax.vmap(u)(self.ts) for k, u in controls.items()}
-        u_quads = {k: jax.vmap(jax.vmap(u))(t_quads) for k, u in controls.items()}
+        u_quads = {k: jax.vmap(jax.vmap(u))(self.t_quads) for k, u in controls.items()}
 
         if progressbar:
             BAR = (
@@ -275,6 +199,100 @@ class Propagator(eqx.Module):
         return PropagateResult(
             y0, y1, ys, self.ts[::save_every], running_cost, terminal_cost, total_cost
         )
+
+
+class Propagator(AbstractPropagator):
+    timestepper: AbstractTimeStepper = eqx.field(default=Midpoint(), kw_only=True)
+
+    def __init__(
+        self,
+        op: OperatorLike,
+        t0: RealScalarLike,
+        t1: RealScalarLike,
+        *,
+        num_steps: Optional[int] = None,
+        dt_max: Optional[RealScalarLike] = None,
+        timestepper: AbstractTimeStepper = Midpoint(),
+        adapt: bool = True,
+    ):
+        """
+        Constructs a Propagator.
+
+        Args:
+            op (Operator | AbstractTimeVaryingOperator | ControlledOperator): The Hamiltonian
+                of the system.
+            t0 (ScalarLike): The initial time.
+            t1 (ScalarLike): The terminal time.
+            num_steps (Optional[int]): The number of steps the integration method should take.
+                Cannot be used with `dt_max`. If `num_steps=None` and `dt_max=None` then the number
+                of steps is 1.
+            dt_max (Optional[int]):  The maximum stepsize of the integrator.
+                Cannot be used with `num_steps`.
+            timestepper (AbstractTimeStepper): The timestepping method,
+                see [Timesteppers](timesteppers.md).
+            adapt (bool): Whether the operator should be adapted.
+                This parameter is ignored if the Hamiltonian is a `AbstractTimeVaryingOperator`
+                or `ControlledOperator`.
+        """
+
+        self.t0 = float(t0)
+        self.t1 = float(t1)
+        self.timestepper = timestepper
+
+        if dt_max is not None and num_steps is not None:
+            raise ValueError("Only one of dt_max or num_steps may not be None")
+
+        if num_steps is not None:
+            self.num_steps = num_steps
+        elif dt_max is not None:
+            self.num_steps = ceil((t1 - t0) / dt_max)
+        else:
+            self.num_steps = 1
+
+        if isinstance(op, Operator):
+            if adapt:
+                op = op.adapt(self.dt)
+            op = ConstantGenerator(op)
+
+        # if isinstance(op, AbstractTimeVaryingOperator):
+        #    op = ControlledOperator(op)
+
+        self.op = op
+
+    def __check_init__(self):
+        if not self.op.is_linear:
+            raise ValueError(
+                f"Propagator is only well defined for linear operators but {self.op} is nonlinear"
+            )
+
+    @property
+    def weights(self) -> ComplexArrayLike:
+        return self.timestepper.weights
+
+    @property
+    def quad_rule(self) -> tuple[ComplexArrayLike, ComplexArrayLike]:
+        return self.timestepper.quad_rule
+
+    @property
+    def t_quads(self) -> Array:
+        return self.timestepper.eval_points(self.ts)
+
+    def propagate_step(
+        self,
+        t: RealScalarLike,
+        dt: RealScalarLike,
+        y: AbstractState,
+        u_quad: Mapping[ControlInput, Array],
+    ) -> AbstractState:
+
+        y_next = y
+        t_quad, _ = self.quad_rule
+
+        for i in range(self.weights.shape[0]):
+            H = self.op.quadrature(t + dt * t_quad, self.weights[i], [], u_quad)
+            y_next = H.exp((-1j / self.hbar) * dt, y_next)
+
+        return y_next
 
     def count_step(self, t: RealScalarLike, dt: RealScalarLike) -> CountDict:
         """
@@ -325,7 +343,69 @@ class Propagator(eqx.Module):
         u_quad = {k: jnp.zeros(self.timestepper.num_nodes) for k in self.op.all_inputs}
 
         for i in range(self.weights.shape[0]):
-            H = self.op.quadrature(t + dt * t_quad, self.weights[i], None, u_quad)
+            H = self.op.quadrature(t + dt * t_quad, self.weights[i], [], u_quad)
             c |= H.exp_count((-1j / self.hbar) * dt)
 
         return c
+
+
+class QuasiPropagator(AbstractPropagator):
+    def __init__(
+        self,
+        op: OperatorLike,
+        t0: RealScalarLike,
+        t1: RealScalarLike,
+        *,
+        num_steps: Optional[int] = None,
+        dt_max: Optional[RealScalarLike] = None,
+        adapt: bool = True,
+    ):
+
+        self.t0 = float(t0)
+        self.t1 = float(t1)
+
+        if dt_max is not None and num_steps is not None:
+            raise ValueError("Only one of dt_max or num_steps may not be None")
+
+        if num_steps is not None:
+            self.num_steps = num_steps
+        elif dt_max is not None:
+            self.num_steps = ceil((t1 - t0) / dt_max)
+        else:
+            self.num_steps = 1
+
+        if isinstance(op, Operator):
+            if adapt:
+                op = op.adapt(self.dt)
+            op = ConstantGenerator(op)
+
+        # if isinstance(op, AbstractTimeVaryingOperator):
+        #    op = ControlledOperator(op)
+
+        self.op = op
+
+    @property
+    def t_quads(self) -> Array:
+        dt = self.ts[1:] - self.ts[:-1]
+        t_quad = jnp.array([0, 0.5])
+        return self.ts[:-1, None] + dt[:, None] * t_quad[None, :]
+
+    def propagate_step(
+        self,
+        t: RealScalarLike,
+        dt: RealScalarLike,
+        y: AbstractState,
+        u_quad: Mapping[ControlInput, Array],
+    ) -> AbstractState:
+
+        if self.op.has_flow:
+            return self.op.flow(-1j / self.hbar * dt, y)
+
+        u0 = jax.tree_util.tree_map(lambda a: a[0], u_quad)
+        u1 = jax.tree_util.tree_map(lambda a: a[1], u_quad)
+
+        H0 = self.op(t, y, u0)
+        y01 = H0.exp(-1j / self.hbar * dt / 2, y)
+        H1 = self.op(t + dt / 2, y01, u1)
+        y_next = H1.exp(-1j / self.hbar * dt, y)
+        return y_next
