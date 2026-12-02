@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from functools import partial
-from typing import TYPE_CHECKING, Callable, Dict, Optional
+from typing import TYPE_CHECKING, Callable, Dict
 
 import equinox as eqx
 import equinox.internal as eqxi
@@ -312,16 +312,16 @@ class CheckpointedAdjoint(AbstractAdjoint):
     Likely noticeably slower than `DirectAdjoint`.
 
     Attributes:
-        outer_checkpoints (Optional[int]): number of checkpoints saved by the
+        outer_checkpoints (int | None): number of checkpoints saved by the
             outer loop. If `outer_checkpoints=None`, the adjoint defaults to
             saving the square root of the number of iterations.
-        inner_checkpoints (Optional[int]): number of checkpoints saved by the
+        inner_checkpoints (int | None): number of checkpoints saved by the
             inner loop. If `inner_checkpoints=None`, the adjoint defaults to
             saving the square root of the number of iterations.
     """
 
-    outer_checkpoints: Optional[int] = None
-    inner_checkpoints: Optional[int] = None
+    outer_checkpoints: int | None = None
+    inner_checkpoints: int | None = None
 
     @property
     def outer_scan_fn(self) -> Callable:

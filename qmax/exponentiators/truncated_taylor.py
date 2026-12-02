@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import equinox as eqx
 import jax
@@ -148,7 +148,7 @@ THETA_TABLES = {
 # fmt: on
 
 
-def _theta_table(max_tol: Optional[float]) -> np.ndarray:
+def _theta_table(max_tol: float | None) -> np.ndarray:
     if max_tol is None:
         # unit roundoff
         max_tol = float(jnp.finfo(jnp.result_type(float)).eps) / 2
@@ -165,7 +165,7 @@ def _theta_table(max_tol: Optional[float]) -> np.ndarray:
 
 
 def hutchinson(
-    operator: Operator, num_samples: int = 10, key: Optional[PRNGKeyArray] = None
+    operator: Operator, num_samples: int = 10, key: PRNGKeyArray | None = None
 ) -> Scalar:
     """
     Hutchinson's stochastic trace estimator: approximates the trace of an operator
@@ -197,7 +197,7 @@ def normalize(Y: AbstractState) -> AbstractState:
     return Y.hilbert_space.from_coeffs(coeffs)
 
 
-def _top_indices(h: Array, num_indices: int, exclude: Optional[Array] = None) -> Array:
+def _top_indices(h: Array, num_indices: int, exclude: Array | None = None) -> Array:
     """
     Returns indices of top num_indices entries in h sorted in decreasing order,
     excluding those indices in exclude. Runs in O(num_indices * n) time, so when
@@ -230,7 +230,7 @@ def block_estimate(
     p: int = 1,
     num_samples: int = 2,
     num_iterations: int = 3,
-    key: Optional[PRNGKeyArray] = None,
+    key: PRNGKeyArray | None = None,
 ) -> Scalar:
     """
     Simplification of the method in [1] to estimate the 1-norm of the matrix A^p,
@@ -325,11 +325,11 @@ class TruncatedTaylorExponentiator(AbstractExponentiator):
     """
 
     m: int = eqx.field(static=True, default=55, converter=int)
-    s: Optional[int] = eqx.field(
+    s: int | None = eqx.field(
         static=True, default=None, converter=lambda s: s if s is None else int(s)
     )
     mu: complex = eqx.field(static=True, default=0.0, converter=complex)
-    max_tol: Optional[float] = eqx.field(static=True, default=None)
+    max_tol: float | None = eqx.field(static=True, default=None)
 
     def __check_init__(self):
         if self.m < 2 or self.m > M_MAX:
@@ -443,8 +443,8 @@ class TruncatedTaylorExponentiator(AbstractExponentiator):
         self,
         op: Operator,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
 
         i_count = op.interface_count(parent_key, child_idx)

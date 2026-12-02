@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import TYPE_CHECKING, Any, Optional, Sequence, cast
+from typing import TYPE_CHECKING, Any, Sequence, cast
 
 import equinox as eqx
 import jax.numpy as jnp
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 __all__ = ["AbstractExponentiator", "ExactExponentiator", "NoExponentiator"]
 
-type Order = Optional[int]
+type Order = int | None
 
 
 def min_order(*orders: Order) -> Order:
@@ -51,7 +51,7 @@ class AbstractExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](eqx.Modu
         return self.exp(op, h, y)
 
     def check_exponentiable_tree(
-        self, op: Operator, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, op: Operator, parent_path: Path | None = None, child_idx: int | None = None
     ):
         """
         Traverses the expression tree of op to ensure op is compatible with this
@@ -72,7 +72,7 @@ class AbstractExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](eqx.Modu
             raise e.from_path(op.path(parent_path, child_idx)) from None
 
     def can_exponentiate(
-        self, op: Operator, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, op: Operator, parent_path: Path | None = None, child_idx: int | None = None
     ) -> bool:
         """
         Traverses the expression tree of op and returns True if this exponentiator
@@ -95,8 +95,8 @@ class AbstractExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](eqx.Modu
         self,
         op: Op,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
         """
         Traverses the expression tree of op to count the number of calls to interface
@@ -124,7 +124,7 @@ class AbstractExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](eqx.Modu
         return cast(type[Op], Operator)
 
     def check_exponentiable(
-        self, op: Op, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, op: Op, parent_path: Path | None = None, child_idx: int | None = None
     ):
         """
         Validates exponentiability by recursing into a composite operators tree via
@@ -155,8 +155,8 @@ class AbstractExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](eqx.Modu
         self,
         op: Op,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
         """
         Counts number of calls to each interface of op required by one call
@@ -240,7 +240,7 @@ class ExactExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](AbstractExp
         return op.exp_action(h, y)
 
     def check_exponentiable(
-        self, op: Op, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, op: Op, parent_path: Path | None = None, child_idx: int | None = None
     ):
 
         if not op.overrides_exp_action:
@@ -256,8 +256,8 @@ class ExactExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](AbstractExp
         self,
         op: Op,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
 
         return op.interface_count(parent_key, child_idx).exp_action  # pyright: ignore[reportReturnType]
@@ -295,7 +295,7 @@ class NoExponentiator(AbstractExponentiator):
         )
 
     def check_exponentiable(
-        self, op: Operator, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, op: Operator, parent_path: Path | None = None, child_idx: int | None = None
     ):
 
         raise NotExponentiableError(
@@ -307,8 +307,8 @@ class NoExponentiator(AbstractExponentiator):
         self,
         op: Operator,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
 
         raise NotExponentiableError(

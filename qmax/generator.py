@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from typing import Any, Iterable, Mapping, Optional, Self, cast
+from typing import Any, Iterable, Mapping, Self, cast
 
 import equinox as eqx
 import jax
@@ -172,7 +172,7 @@ class ControlledGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
     control_input: ControlInput = eqx.field(kw_only=True, static=True)
 
     def __init__(
-        self, A: AbstractGenerator[S], control_input: ControlInput, *, name: Optional[str] = None
+        self, A: AbstractGenerator[S], control_input: ControlInput, *, name: str | None = None
     ):
         self.children = (A,)
         self.control_input = control_input
@@ -227,7 +227,7 @@ class AddGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
         B: AbstractGenerator[S],
         *,
         split_method: AbstractSplitMethod = Strang(),
-        name: Optional[str] = None,
+        name: str | None = None,
     ):
 
         if A.domain != B.domain:
@@ -303,7 +303,7 @@ class AddGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
 class ScalarMulGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
     coeff: Coefficient
 
-    def __init__(self, A: AbstractGenerator[S], coeff: Coefficient, *, name: Optional[str] = None):
+    def __init__(self, A: AbstractGenerator[S], coeff: Coefficient, *, name: str | None = None):
 
         self.children = (A,)
         self.coeff = coeff

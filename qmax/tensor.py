@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from abc import abstractmethod
 from functools import reduce
-from typing import Any, Callable, ClassVar, Iterable, Optional
+from typing import Any, Callable, ClassVar, Iterable
 
 import equinox as eqx
 import jax
@@ -259,7 +259,7 @@ class LiftOperator[S: TensorState[Any]](AbstractTensorOperator[S]):
         return f"{type(self).__name__}(idx={self.factor_idx})"
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
         (A,) = self.children
         key = self.count_key(parent_key, child_idx)
@@ -291,7 +291,7 @@ class KroneckerProductMixin[S: TensorState[Any]](AbstractTensorOperator[S]):
                 )
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
         key = self.count_key(parent_key, child_idx)
         # dim = self.domain.dim

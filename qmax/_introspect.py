@@ -20,7 +20,7 @@ class RenderTree:
     """
 
     label: str
-    count: Optional[Count] = None
+    count: Count | None = None
     children: list[RenderTree] = dataclasses.field(default_factory=list)
 
 
@@ -30,7 +30,7 @@ def _rows(
     is_last: bool = True,
     is_root: bool = True,
     get_data: Callable = lambda n: None,
-) -> list[tuple[str, Optional[Count]]]:
+) -> list[tuple[str, Count | None]]:
 
     if is_root:
         line, child_prefix = node.label, ""
@@ -228,7 +228,7 @@ class InterfaceCount:
     action: CountDict
     adj_action: CountDict
     solve: CountDict
-    exp_action: Optional[CountDict]
+    exp_action: CountDict | None
 
     def __init__(
         self,

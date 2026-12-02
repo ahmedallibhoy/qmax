@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from functools import reduce
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import equinox as eqx
 import jax
@@ -431,7 +431,7 @@ class AbstractComposedExponentiator(AbstractExponentiator):
     method: AbstractCompositionMethod
 
     def check_exponentiable(
-        self, op: Operator, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, op: Operator, parent_path: Path | None = None, child_idx: int | None = None
     ):
 
         self.base_exp.check_exponentiable(op, parent_path, child_idx)
@@ -478,8 +478,8 @@ class ComposedExponentiator(AbstractComposedExponentiator):
         self,
         op: Operator,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
 
         return reduce(
@@ -531,7 +531,7 @@ class ComposedSplitExponentiator(AbstractComposedExponentiator, AbstractSplitMet
 def compose(
     base_exp: AbstractExponentiator,
     composition: AbstractCompositionMethod,
-    nest_left: Optional[bool] = None,
+    nest_left: bool | None = None,
 ) -> AbstractComposedExponentiator:
 
     # if not base_exp.order == 2:

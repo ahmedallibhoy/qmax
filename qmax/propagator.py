@@ -1,7 +1,7 @@
 from abc import abstractmethod
 from math import ceil
 from types import MappingProxyType
-from typing import Callable, Mapping, Optional
+from typing import Callable, Mapping
 
 import equinox as eqx
 import jax
@@ -105,7 +105,7 @@ class AbstractPropagator(eqx.Module):
         running_cost_fn: CostFunction = _no_cost,
         terminal_cost_fn: TerminalCostFunction = _no_term_cost,
         save_fn: SaveFunction = _save_y,
-        save_every: Optional[int] = None,
+        save_every: int | None = None,
         progressbar: bool = False,
         adjoint: AbstractAdjoint = ReversibleAdjoint(),
     ) -> PropagateResult:
@@ -129,7 +129,7 @@ class AbstractPropagator(eqx.Module):
             save_fn (callable):  Function with signature `save_fn(t, y, u)` returning a PyTree.
                 `Propagator` records `save_function(t, y, u)` every `save_every` steps over the
                 integration interval.
-            save_every (Optional[int]): Number of steps per call to `save_fn`, e.g. if
+            save_every (int | None): Number of steps per call to `save_fn`, e.g. if
                 `save_every=2` then every other step is saved. If `save_every=None` then `save_fn`
                 is called only on the first and last steps of the integration.
             progressbar (bool): Whether to display a tqdm progress bar.
@@ -210,8 +210,8 @@ class Propagator(AbstractPropagator):
         t0: RealScalarLike,
         t1: RealScalarLike,
         *,
-        num_steps: Optional[int] = None,
-        dt_max: Optional[RealScalarLike] = None,
+        num_steps: int | None = None,
+        dt_max: RealScalarLike | None = None,
         timestepper: AbstractTimeStepper = Midpoint(),
         adapt: bool = True,
     ):
@@ -223,10 +223,10 @@ class Propagator(AbstractPropagator):
                 of the system.
             t0 (ScalarLike): The initial time.
             t1 (ScalarLike): The terminal time.
-            num_steps (Optional[int]): The number of steps the integration method should take.
+            num_steps (int | None): The number of steps the integration method should take.
                 Cannot be used with `dt_max`. If `num_steps=None` and `dt_max=None` then the number
                 of steps is 1.
-            dt_max (Optional[int]):  The maximum stepsize of the integrator.
+            dt_max (int | None):  The maximum stepsize of the integrator.
                 Cannot be used with `num_steps`.
             timestepper (AbstractTimeStepper): The timestepping method,
                 see [Timesteppers](timesteppers.md).
@@ -365,8 +365,8 @@ class QuasiPropagator(AbstractPropagator):
         t0: RealScalarLike,
         t1: RealScalarLike,
         *,
-        num_steps: Optional[int] = None,
-        dt_max: Optional[RealScalarLike] = None,
+        num_steps: int | None = None,
+        dt_max: RealScalarLike | None = None,
         adapt: bool = True,
     ):
 

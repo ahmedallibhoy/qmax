@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar
 
 import equinox as eqx
 import jax.numpy as jnp
@@ -59,7 +59,7 @@ class PauliOperator(AbstractPauliOperator[TwoLevelState]):
         axis: str,
         *,
         exponentiator: AbstractExponentiator = ExactExponentiator(),
-        name: Optional[str] = None,
+        name: str | None = None,
     ):
 
         self.domain = domain
@@ -107,7 +107,7 @@ class PauliProduct(AbstractPauliOperator[QubitsState], KroneckerProduct[QubitsSt
         domain: Qubits,
         ax_list: list[str],
         exponentiator: AbstractExponentiator = ExactExponentiator(),
-        name: Optional[str] = None,
+        name: str | None = None,
     ):
 
         self.domain = domain

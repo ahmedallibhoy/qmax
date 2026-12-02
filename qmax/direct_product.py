@@ -1,6 +1,6 @@
 from abc import abstractmethod
 from functools import reduce
-from typing import Any, Callable, ClassVar, Iterable, Optional, Sequence
+from typing import Any, Callable, ClassVar, Iterable, Sequence
 
 import equinox as eqx
 import jax
@@ -175,7 +175,7 @@ class BlockDiagonalOperator[S: DirectProductState[Any]](AbstractDirectProductOpe
         return self.domain.block_diagonal_operator([op.adjoint() for op in self.children])
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
 
         key = self.count_key(parent_key, child_idx)
@@ -269,7 +269,7 @@ class HomogeneousBlockDiagonalOperator[S: DirectProductState[Any]](
         return HomogeneousBlockDiagonalOperator(self.domain, children=(A.adjoint(),))
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
 
         (A,) = self.children

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any, Callable, Optional, Self
+from typing import Any, Callable, Self
 
 import equinox as eqx
 import jax
@@ -42,7 +42,7 @@ class NoRealSpectrumError(Exception):
     pass
 
 
-def _as_shift(x: Operator | ComplexScalarLike) -> Optional[ComplexScalarLike]:
+def _as_shift(x: Operator | ComplexScalarLike) -> ComplexScalarLike | None:
     """The coefficient c if x is c*I -- as a bare scalar, Identity, or a scalar
     multiple of one, else None."""
     from .generic_operators import Identity
@@ -106,12 +106,12 @@ class Operator[S: AbstractState[Any]](ExpressionTree["Operator[Any]", S]):
     # --------------------------------------------------------------------------------------------
 
     def can_exponentiate(
-        self, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, parent_path: Path | None = None, child_idx: int | None = None
     ) -> bool:
         return self.exponentiator.can_exponentiate(self, parent_path, child_idx)
 
     def check_exponentiable_tree(
-        self, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
+        self, parent_path: Path | None = None, child_idx: int | None = None
     ):
         self.exponentiator.check_exponentiable_tree(self, parent_path, child_idx)
 
@@ -122,8 +122,8 @@ class Operator[S: AbstractState[Any]](ExpressionTree["Operator[Any]", S]):
     def exp_count(
         self,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
         return self.exponentiator.tree_count(self, h, parent_key, child_idx)
 
@@ -348,11 +348,11 @@ class Operator[S: AbstractState[Any]](ExpressionTree["Operator[Any]", S]):
     def overrides_solve(self) -> bool:
         return _overrides(type(self), "_solve", Operator)
 
-    def _exp_action_count(self, key: CountDictKey) -> Optional[CountDict]:
+    def _exp_action_count(self, key: CountDictKey) -> CountDict | None:
         return {key: Count(exp_actions=1)} if self.overrides_exp_action else None  # pyright: ignore[reportReturnType]
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
         # for each interface (i.e. action, adj_action, solve, exp_action),
         # recursively counts number of calls to each interface of a leaves of expression tree
@@ -389,7 +389,7 @@ class ShiftScaleOperator[S: AbstractState[Any]](Operator[S]):
         scale: ComplexScalarLike = 1,
         *,
         exponentiator: AbstractExponentiator = ShiftScaleExp(),
-        name: Optional[str] = None,
+        name: str | None = None,
     ):
 
         self.domain = op.domain
@@ -452,7 +452,7 @@ class ShiftScaleOperator[S: AbstractState[Any]](Operator[S]):
         return jnp.conj(self.shift) + jnp.conj(self.scale) * A.adjoint()
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
         (A,) = self.children
         key = self.count_key(parent_key, child_idx)
@@ -472,8 +472,8 @@ class AddOperator[S: AbstractState[Any]](Operator[S]):
         A: Operator[S],
         B: Operator[S],
         *,
-        exponentiator: Optional[AbstractExponentiator] = None,
-        name: Optional[str] = None,
+        exponentiator: AbstractExponentiator | None = None,
+        name: str | None = None,
     ):
 
         if A.domain != B.domain:
@@ -521,7 +521,7 @@ class AddOperator[S: AbstractState[Any]](Operator[S]):
         return A.adjoint() + B.adjoint()
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
         key = self.count_key(parent_key, child_idx)
         c1, c2 = (op.interface_count(key, idx) for idx, op in enumerate(self.children))
@@ -540,7 +540,7 @@ class MatMulOperator[S: AbstractState[Any]](Operator[S]):
         A: Operator[S],
         B: Operator[S],
         exponentiator: AbstractExponentiator = NoExponentiator(),
-        name: Optional[str] = None,
+        name: str | None = None,
     ):
 
         if A.domain != B.domain:
@@ -576,7 +576,7 @@ class MatMulOperator[S: AbstractState[Any]](Operator[S]):
         return B.adjoint() @ A.adjoint()
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
         key = self.count_key(parent_key, child_idx)
         c1, c2 = (op.interface_count(key, idx) for idx, op in enumerate(self.children))
@@ -595,7 +595,7 @@ class AdjOperator[S: AbstractState[Any]](Operator[S]):
         op: Operator[S],
         *,
         exponentiator: AbstractExponentiator = NoExponentiator(),
-        name: Optional[str] = None,
+        name: str | None = None,
     ):
 
         self.domain = op.domain
@@ -630,7 +630,7 @@ class AdjOperator[S: AbstractState[Any]](Operator[S]):
         return A
 
     def interface_count(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> InterfaceCount:
         (A,) = self.children
         key = self.count_key(parent_key, child_idx)

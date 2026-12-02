@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable, Optional, Self, cast
+from typing import Callable, Self, cast
 
 import equinox as eqx
 import jax
@@ -18,7 +18,7 @@ class IncompatibleDomainError(TypeError):
 class ExpressionTree[Node: "ExpressionTree", S: AbstractState](eqx.Module):
     domain: AbstractHilbertSpace[S] = eqx.field(static=True)
     children: tuple[Node, ...] = eqx.field(default=(), converter=tuple, kw_only=True)
-    name: Optional[str] = eqx.field(default=None, static=True, kw_only=True)
+    name: str | None = eqx.field(default=None, static=True, kw_only=True)
 
     def _check_compatible(self, other: ScalarLike | ExpressionTree):
         if isinstance(other, ExpressionTree) and other.domain != self.domain:
@@ -26,7 +26,7 @@ class ExpressionTree[Node: "ExpressionTree", S: AbstractState](eqx.Module):
                 f"{self} acts on {self.domain}, but {other} acts on {other.domain}"
             )
 
-    def path(self, parent_path: Optional[Path] = None, child_idx: Optional[int] = None) -> Path:
+    def path(self, parent_path: Path | None = None, child_idx: int | None = None) -> Path:
         if parent_path is None:
             return Path()
 
@@ -36,7 +36,7 @@ class ExpressionTree[Node: "ExpressionTree", S: AbstractState](eqx.Module):
         return parent_path.append(child_idx)
 
     def count_key(
-        self, parent_key: Optional[CountDictKey] = None, child_idx: Optional[int] = None
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
     ) -> CountDictKey:
         if parent_key is None:
             return (self, Path())
@@ -54,9 +54,7 @@ class ExpressionTree[Node: "ExpressionTree", S: AbstractState](eqx.Module):
 
         return self.children[index].child_at(new_path)
 
-    def leaves(
-        self, parent_path: Optional[Path] = None, child_idx: Optional[int] = None
-    ) -> list[Path]:
+    def leaves(self, parent_path: Path | None = None, child_idx: int | None = None) -> list[Path]:
         path = self.path(parent_path, child_idx)
 
         if not self.children:
@@ -67,10 +65,10 @@ class ExpressionTree[Node: "ExpressionTree", S: AbstractState](eqx.Module):
 
     def set_at_path(
         self,
-        update: Callable[[ExpressionTree, Optional[Path], Optional[int]], ExpressionTree],
+        update: Callable[[ExpressionTree, Path | None, int | None], ExpressionTree],
         path: Path = Path(),
-        parent_path: Optional[Path] = None,
-        child_idx: Optional[int] = None,
+        parent_path: Path | None = None,
+        child_idx: int | None = None,
     ) -> Self:
         """
         Rebuilds self with update(expr, parent_path, child_idx) applied to the node at path,

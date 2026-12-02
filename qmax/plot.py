@@ -1,5 +1,3 @@
-from typing import Optional
-
 import jax.numpy as jnp
 from jaxtyping import Array, ScalarLike
 from matplotlib.axes import Axes
@@ -8,6 +6,7 @@ from matplotlib.colors import LinearSegmentedColormap, to_rgb
 from .spaces.spatial_discretization import SpatiallyDiscretizedState
 
 __all__ = ["angle_mesh"]
+
 
 def get_abs_filter(bg="white") -> LinearSegmentedColormap:
     color = to_rgb(bg)
@@ -24,7 +23,7 @@ def angle_mesh(
     ax: Axes,
     *,
     p: ScalarLike = 1,
-    abs_max: Optional[float] = None,
+    abs_max: float | None = None,
     cmap: LinearSegmentedColormap | str = "hsv",
     bg="white",
 ):

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import jax
 import jax.numpy as jnp
@@ -27,9 +27,9 @@ def lanczos(
     num_iterations: int,
     *,
     orthogonalize: bool = True,
-    key: Optional[PRNGKeyArray] = None,
-    w0: Optional[AbstractState] = None,
-    Q0: Optional[AbstractState] = None,
+    key: PRNGKeyArray | None = None,
+    w0: AbstractState | None = None,
+    Q0: AbstractState | None = None,
     idx0: int = 0,
 ):
     """
@@ -111,7 +111,7 @@ def restart_lanczos(
     max_krylov_dim: int = 100,
     num_restarts: int = 4,
     select: str = "smallest",
-    key: Optional[PRNGKeyArray] = None,
+    key: PRNGKeyArray | None = None,
 ):
     """
     Essentially reproduces the method described in [1].

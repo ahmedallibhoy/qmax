@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import jax
 import jax.numpy as jnp
@@ -28,7 +28,7 @@ def op_eigh_lanczos(
     num_iterations: int,
     *,
     orthogonalize: bool = True,
-    key: Optional[PRNGKeyArray] = None,
+    key: PRNGKeyArray | None = None,
 ) -> tuple[Array, AbstractState, Array]:
 
     alpha, beta, Q, _ = lanczos(op, num_iterations, orthogonalize=orthogonalize, key=key)
@@ -44,7 +44,7 @@ def op_spectral_bounds_lanczos(
     num_iterations: int = 25,
     *,
     orthogonalize: bool = False,
-    key: Optional[PRNGKeyArray] = None,
+    key: PRNGKeyArray | None = None,
 ) -> tuple[Scalar, Scalar]:
 
     alpha, beta, _, _ = lanczos(op, num_iterations, orthogonalize=orthogonalize, key=key)

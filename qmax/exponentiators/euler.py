@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from .._introspect import CountDict, CountDictKey
 from .._types import ComplexScalarLike
@@ -33,8 +33,8 @@ class ForwardEuler(AbstractExponentiator):
         self,
         op: Operator,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
 
         return op.interface_count(parent_key, child_idx).action
@@ -59,8 +59,8 @@ class ImplicitEuler(AbstractExponentiator):
         self,
         op: Operator,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
 
         return op.interface_count(parent_key, child_idx).solve
@@ -89,8 +89,8 @@ class Cayley(AbstractExponentiator):
         self,
         op: Operator,
         h: ComplexScalarLike,
-        parent_key: Optional[CountDictKey] = None,
-        child_idx: Optional[int] = None,
+        parent_key: CountDictKey | None = None,
+        child_idx: int | None = None,
     ) -> CountDict:
 
         i_count = op.interface_count(parent_key, child_idx)
