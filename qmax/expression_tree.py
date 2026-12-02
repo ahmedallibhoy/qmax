@@ -99,11 +99,14 @@ class ExpressionTree[Node: "ExpressionTree", S: AbstractState](eqx.Module):
     def label(self) -> str:
         return self.name if self.name is not None else self.default_name
 
-    def __repr__(self) -> str:
+    def __str__(self) -> str:
         return self.label
+
+    def __repr__(self) -> str:
+        return self.tree()
 
     def tree(self) -> str:
         return "\n".join(line for line, _ in _rows(self))
 
     def __hash__(self):
-        return hash(jax.tree_util.tree_structure(self))
+        return hash((self.label, jax.tree_util.tree_structure(self)))

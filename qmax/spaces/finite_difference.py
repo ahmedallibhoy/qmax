@@ -15,7 +15,6 @@ from ..tensor import KroneckerSum, LiftOperator, TensorProduct, TensorState
 from ..utils import over_batch
 from .spatial_discretization import (
     AbstractPotentialEnergy,
-    PotentialFunction,
     SpatialDiscretization,
     SpatiallyDiscretizedState,
     _to_tuple,
@@ -179,8 +178,9 @@ class FiniteDifference(
         ]
         return self.kron_sum(op_list).with_name("Laplacian")
 
-    def potential_energy(self, potential: PotentialFunction) -> FiniteDifferencePotentialEnergy:
-        return FiniteDifferencePotentialEnergy(self, potential)
+    @property
+    def potential_type(self) -> type[AbstractPotentialEnergy]:
+        return FiniteDifferencePotentialEnergy
 
     def momentum(self, axis: int = 0) -> LiftOperator:
         op = _FiniteDifference1DMomentum(cast(_FiniteDifference1D, self[axis]))

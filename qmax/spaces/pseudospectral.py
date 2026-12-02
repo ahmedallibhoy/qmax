@@ -11,7 +11,6 @@ from ..exponentiators.base import AbstractExponentiator, ExactExponentiator, Ord
 from ..operator import AbstractDiagonalOperator, Operator
 from .spatial_discretization import (
     AbstractPotentialEnergy,
-    PotentialFunction,
     SpatialDiscretization,
     SpatiallyDiscretizedState,
     _to_tuple,
@@ -70,11 +69,12 @@ class PseudoSpectral(SpatialDiscretization[PseudoSpectralState]):
     def lossless(self):
         return self.num_modes == self.mesh_size
 
+    @property
+    def potential_type(self) -> type[AbstractPotentialEnergy]:
+        return PseudoSpectralPotentialEnergy
+
     def laplacian(self) -> PseudoSpectralLaplacian:
         return PseudoSpectralLaplacian(self)
-
-    def potential_energy(self, potential: PotentialFunction) -> PseudoSpectralPotentialEnergy:
-        return PseudoSpectralPotentialEnergy(self, potential)
 
     def momentum(self, axis: int = 0) -> PseudoSpectralMomentum:
         return PseudoSpectralMomentum(self, axis)

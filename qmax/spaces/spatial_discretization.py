@@ -120,16 +120,30 @@ class SpatialDiscretization[S: SpatiallyDiscretizedState[Any]](AbstractHilbertSp
     # These factories are not abstract properties since intermediate classes
     # like _FiniteDifference1D need to be instantiable without overrides
 
+    @property
+    def potential_type(self) -> type[AbstractPotentialEnergy]:
+        raise NotImplementedError
+
     def laplacian(self) -> Operator[S]:
         raise NotImplementedError
 
-    def potential_energy(self, potential: PotentialFunction) -> Operator[S]:
-        raise NotImplementedError
+    def potential_energy(
+        self,
+        *,
+        potential_fn: Optional[Callable] = None,
+        potential_values: Optional[ArrayLike] = None,
+        **kwargs,
+    ) -> Operator[S]:
+        return self.potential_type(
+            self, potential_fn=potential_fn, potential_values=potential_values, **kwargs
+        )
 
     def position(self, axis: int = 0) -> Operator[S]:
         if self.spatial_dim == 1:
-            X = self.potential_energy(lambda x: x)
-        X = self.potential_energy(lambda x, i=axis: x[i])
+            X = self.potential_energy(potential_values=self.x_range)
+            return X.with_name("Position")
+
+        X = self.potential_energy(potential_values=self.x_ranges[axis])
         return X.with_name(f"Position(axis={axis})")
 
     def momentum(self, axis: int) -> Operator[S]:
@@ -138,11 +152,27 @@ class SpatialDiscretization[S: SpatiallyDiscretizedState[Any]](AbstractHilbertSp
 
 class AbstractPotentialEnergy[S: SpatiallyDiscretizedState[Any]](AbstractHermitianOperator[S]):
     domain: SpatialDiscretization[S] = eqx.field(static=True)
-    potential: PotentialFunction
+    values: Array
 
-    @property
-    def values(self) -> Array:
-        return self.domain.eval(self.potential)
+    def __init__(
+        self,
+        domain: SpatialDiscretization,
+        *,
+        potential_fn: Optional[Callable] = None,
+        potential_values: Optional[ArrayLike] = None,
+    ):
+        self.domain = domain
+
+        if potential_fn is None and potential_values is None:
+            raise ValueError("Either potential_fntion or potential_values must be provided")
+
+        if potential_fn is not None and potential_values is not None:
+            raise ValueError("Only one of potential_fntion or potential_values can be provided")
+
+        if potential_fn is not None:
+            self.values = self.domain.eval(potential_fn)
+        else:
+            self.values = potential_values  # pyright: ignore
 
     def action(self, y: S) -> S:
         return self.domain.from_values(self.values * y.values)

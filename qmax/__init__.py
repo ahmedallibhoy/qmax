@@ -1,9 +1,11 @@
 from . import exponentiators, plot, spaces, utils
 from .adjoint import *
 from .control import *
-from .controlled_operator import *
+from .direct_product import *
 from .eig import *
 from .exponentiators import *
+from .generator import *
+from .generic_quasioperators import *
 from .propagator import *
 from .spaces import *
 from .tensor import *
@@ -17,7 +19,7 @@ from .timestepper import *
 #       d. utilities / helpers for optimal control ... PARTIAL
 #
 #   2. Introspection
-#       a. exponentiators should report backward error estimates?
+#       a. exponentiators should report backward error estimates?z
 #       b. adapt() should accept tunable tolerances
 #       c. validating interface and exp counts (see 6)
 #       d. fix path / field semantics ... DONE
@@ -53,3 +55,12 @@ from .timestepper import *
 #   3. Open quantum systems / dissipation / Lindbladians
 #   4. Dynamic low-rank approximations / tensor trains
 #   5. Arbitrary spatial meshes
+
+
+# TODO: Other misc. ideas / directions / applications
+#   1. Kohn-Sham equations, TDFT, and optimal control of these systems
+#
+#
+#
+#
+#

@@ -260,12 +260,10 @@ class ExactExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](AbstractExp
         child_idx: Optional[int] = None,
     ) -> CountDict:
 
-        return op.interface_count(parent_key, child_idx).exp_action
+        return op.interface_count(parent_key, child_idx).exp_action  # pyright: ignore[reportReturnType]
 
 
-class ShiftScaleExponentiator[S: AbstractState[Any]](
-    DelegatingExponentiator["ShiftScaleOperator[S]", S]
-):
+class ShiftScaleExp[S: AbstractState[Any]](DelegatingExponentiator["ShiftScaleOperator[S]", S]):
     """
     Exponentiates op = shift * I + scale * A
     """
