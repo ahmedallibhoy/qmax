@@ -11,6 +11,14 @@ from .spaces import *
 from .tensor import *
 from .timestepper import *
 
+# TODO: minor things
+#   1. better order reporting
+#   2. exponentiators, composition methods, and timesteppers should be plain dataclasses
+#   3. control.py naming conventions are bad
+#   4. clean up propagator.py
+#
+
+
 # TODO: ROADMAP -- short / medium term
 #   1. Time Propagation
 #       a. ControlledPropagator should take proper drift + control form ... DONE
@@ -38,7 +46,7 @@ from .timestepper import *
 #       b. better plotting / visualization?
 #
 #   6. Testing / Validation
-#       a. Rewrite test suite, benchmarking and diagnostic scripts
+#       a. Rewrite entire test suite, benchmarking and diagnostic scripts
 #       b. Certain runtime tests should instead be static checks (e.g. palindromic split coefficients)
 #
 #   7. Documentation :/

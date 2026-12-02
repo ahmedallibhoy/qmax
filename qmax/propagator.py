@@ -14,14 +14,10 @@ from ._introspect import CountDict
 from ._types import ComplexArrayLike, RealScalarLike
 from .adjoint import AbstractAdjoint, ReversibleAdjoint
 from .control import AbstractControl, ControlInput
-
-# from .controlled_operator import ControlledOperator
 from .generator import AbstractGenerator, ConstantGenerator, OperatorLike
 from .hilbert_space import AbstractHilbertSpace, AbstractState
 from .operator import Operator
 from .timestepper import AbstractTimeStepper, Midpoint
-
-# from .timevarying_operator import AbstractTimeVaryingOperator
 
 # TODO: enforce batch safety of Propagator and adjoints
 
