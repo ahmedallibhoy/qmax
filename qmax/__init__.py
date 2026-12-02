@@ -16,14 +16,12 @@ from .timestepper import *
 #       a. ControlledPropagator should take proper drift + control form ... DONE
 #       b. Propagator should compute cost functions ... DONE
 #       c. explicit adjoints + checkpointing ... DONE
-#       d. utilities / helpers for optimal control ... PARTIAL
+#       d. utilities / helpers for optimal control ... DONE
 #
 #   2. Introspection
-#       a. exponentiators should report backward error estimates?z
-#       b. adapt() should accept tunable tolerances
-#       c. validating interface and exp counts (see 6)
-#       d. fix path / field semantics ... DONE
-#       e. extending count functionality to propagators ... DONE
+#       a. validating interface and exp counts (see 6)
+#       b. fix path / field semantics ... DONE
+#       c. extending count functionality to propagators ... DONE
 #
 #   3. Eigensolvers
 #       a. Polynomial / rational filtering
@@ -50,7 +48,7 @@ from .timestepper import *
 #
 
 # TODO: ROADMAP -- long term
-#   1. Nonlinearities + exponential integrators
+#   1. Nonlinearities + exponential integrators ... IN PROGRESS
 #   2. Density matrices
 #   3. Open quantum systems / dissipation / Lindbladians
 #   4. Dynamic low-rank approximations / tensor trains
