@@ -349,6 +349,15 @@ class Propagator(AbstractPropagator):
         return c
 
 
+# TODO: Some nonlinear methods to consider
+#       1. Implicit schemes
+#           a. Exponential midpoint, Gaussian Runge-Kutta, Projected Runge-Kutta
+#       2. Enforced time reversal symmetry (ETRS)
+#       3. Commutator-Free Lie Group methods
+#       4. Commutator-based Nonlinear Magnus methods
+#       5. Multistep methods
+
+
 class QuasiPropagator(AbstractPropagator):
     def __init__(
         self,
@@ -399,7 +408,7 @@ class QuasiPropagator(AbstractPropagator):
     ) -> AbstractState:
 
         if self.op.has_flow:
-            return self.op.flow(-1j / self.hbar * dt, y)
+            return self.op.flow(dt, y)
 
         u0 = jax.tree_util.tree_map(lambda a: a[0], u_quad)
         u1 = jax.tree_util.tree_map(lambda a: a[1], u_quad)

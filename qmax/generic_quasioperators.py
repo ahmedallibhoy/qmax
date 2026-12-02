@@ -32,4 +32,8 @@ class GinzburgLandauNonlinearity[S: SpatiallyDiscretizedState[Any]](AbstractGene
     def flow(self, dt: ComplexScalarLike, y: S) -> S:
         vals = y.values
         hbar = self.domain.hbar
-        return y.hilbert_space.from_values(jnp.exp(-1j * dt / hbar * jnp.abs(vals) ** 2) * vals)
+        return y.hilbert_space.from_values(jnp.exp(-1j / hbar * dt * jnp.abs(vals) ** 2) * vals)
+
+    @property
+    def has_flow(self) -> bool:
+        return True

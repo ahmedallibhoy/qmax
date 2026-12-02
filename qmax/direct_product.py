@@ -62,7 +62,7 @@ class AbstractDirectProductSpace[S: DirectProductState[Any]](AbstractHilbertSpac
     ) -> AbstractDirectProductOperator[S]:
 
         op_list = tuple(op_list)
-        if len(set(op_list)) == 1:
+        if len(set(op_list)) == 1:  # TODO: this seems problematic
             return HomogeneousBlockDiagonalOperator(self, children=(op_list[0],))
         return BlockDiagonalOperator(self, children=op_list)
 
