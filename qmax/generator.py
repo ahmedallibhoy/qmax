@@ -8,11 +8,11 @@ import jax.numpy as jnp
 from ._internal import _update_field
 from ._types import ComplexArrayLike, ComplexScalarLike, RealArrayLike, RealScalarLike
 from .control import AbstractControl, ControlInput
-from .exponentiators.base import Order, min_order
 from .exponentiators.split import AbstractSplitMethod, Strang
 from .expression_tree import ExpressionTree
 from .hilbert_space import AbstractState
 from .operator import AddOperator, IncompatibleDomainError, Operator
+from .order import UNDEFINED, Order
 
 __all__ = ["AbstractGenerator", "ConstantGenerator"]
 
@@ -67,7 +67,7 @@ class AbstractGenerator[S: AbstractState[Any]](ExpressionTree["AbstractGenerator
 
     @property
     def flow_order(self) -> Order:
-        return None
+        return UNDEFINED
 
     def __add__(self, other: OperatorLike[S]) -> AbstractGenerator[S]:
         if jnp.isscalar(other):
@@ -292,7 +292,7 @@ class AddGenerator[S: AbstractState[Any]](AbstractGenerator[S]):
     @property
     def flow_order(self) -> Order:
         (A, B) = self.children
-        return min_order(A.flow_order, B.flow_order, self.split_method.order)
+        return min(A.flow_order, B.flow_order, self.split_method.order)
 
     @property
     def default_name(self) -> str:

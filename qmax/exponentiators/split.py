@@ -9,7 +9,8 @@ import numpy as np
 
 from .._types import ComplexScalarLike, RealArrayLike
 from ..hilbert_space import AbstractState
-from .base import DelegatingExponentiator, Order
+from ..order import Order
+from .base import DelegatingExponentiator
 
 if TYPE_CHECKING:
     from ..generator import AbstractGenerator
@@ -122,7 +123,7 @@ class Strang(AbstractSplitMethod):
 
     @property
     def order(self) -> Order:
-        return 2
+        return Order(2)
 
 
 class PRK_r2_s2(AbstractSplitMethod):
@@ -145,7 +146,7 @@ class PRK_r2_s2(AbstractSplitMethod):
 
     @property
     def order(self) -> Order:
-        return 2
+        return Order(2)
 
 
 class PRK_r4_s6(AbstractSplitMethod):
@@ -188,7 +189,7 @@ class PRK_r4_s6(AbstractSplitMethod):
 
     @property
     def order(self) -> Order:
-        return 4
+        return Order(4)
 
 
 class PRK_r6_s10(AbstractSplitMethod):
@@ -239,4 +240,4 @@ class PRK_r6_s10(AbstractSplitMethod):
 
     @property
     def order(self) -> Order:
-        return 6
+        return Order(6)

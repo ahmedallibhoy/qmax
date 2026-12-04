@@ -9,9 +9,10 @@ from jaxtyping import Array, Scalar
 
 from ._introspect import CountDictKey, InterfaceCount
 from ._types import ComplexScalarLike
-from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator, Order
+from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator
 from .hilbert_space import AbstractHilbertSpace, AbstractState
 from .operator import IncompatibleDomainError, Operator
+from .order import EXACT, Order
 
 __all__ = ["DirectProductState", "DirectProduct", "DirectPower"]
 
@@ -119,7 +120,7 @@ class BlockDiagonalExp[S: DirectProductState[Any]](
 
     @property
     def order(self) -> Order:
-        return None
+        return EXACT
 
 
 class AbstractDirectProductOperator[S: DirectProductState[Any]](Operator[S]):
@@ -221,7 +222,7 @@ class HomogeneousBlockDiagonalExp[S: DirectProductState[Any]](
 
     @property
     def order(self) -> Order:
-        return None
+        return EXACT
 
 
 class HomogeneousBlockDiagonalOperator[S: DirectProductState[Any]](

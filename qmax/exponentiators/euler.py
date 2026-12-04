@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 from .._introspect import CountDict, CountDictKey
 from .._types import ComplexScalarLike
 from ..hilbert_space import AbstractState
-from .base import AbstractExponentiator, Order
+from ..order import Order
+from .base import AbstractExponentiator
 
 if TYPE_CHECKING:
     from ..operator import Operator
@@ -27,7 +28,7 @@ class ForwardEuler(AbstractExponentiator):
 
     @property
     def order(self) -> Order:
-        return 1
+        return Order(1)
 
     def count(
         self,
@@ -53,7 +54,7 @@ class ImplicitEuler(AbstractExponentiator):
 
     @property
     def order(self) -> Order:
-        return 1
+        return Order(1)
 
     def count(
         self,
@@ -83,7 +84,7 @@ class Cayley(AbstractExponentiator):
 
     @property
     def order(self) -> Order:
-        return 2
+        return Order(2)
 
     def count(
         self,

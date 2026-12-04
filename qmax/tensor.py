@@ -12,10 +12,11 @@ from jaxtyping import Array, ArrayLike, Scalar
 
 from ._introspect import Count, CountDictKey, InterfaceCount
 from ._types import ComplexScalarLike
-from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator, Order
+from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator
 from .generic_operators import Identity
 from .hilbert_space import AbstractHilbertSpace, AbstractState
 from .operator import IncompatibleDomainError, Operator
+from .order import EXACT, Order
 
 __all__ = ["TensorProduct", "TensorPower"]
 
@@ -196,7 +197,7 @@ class LiftExp[S: TensorState[Any]](DelegatingExponentiator["LiftOperator[S]", S]
 
     @property
     def order(self) -> Order:
-        return None
+        return EXACT
 
 
 class LiftOperator[S: TensorState[Any]](AbstractTensorOperator[S]):
@@ -336,7 +337,7 @@ class KroneckerSumExp[S: TensorState[Any]](DelegatingExponentiator["KroneckerSum
 
     @property
     def order(self) -> Order:
-        return None
+        return EXACT
 
 
 class KroneckerSum[S: TensorState[Any]](KroneckerProductMixin[S]):

@@ -11,19 +11,13 @@ from .._internal import _update_field
 from .._introspect import CountDict, CountDictKey, Path
 from .._types import ComplexScalarLike, RealScalarLike
 from ..hilbert_space import AbstractState
+from ..order import EXACT, UNDEFINED, Order
 
 if TYPE_CHECKING:
     from ..operator import Operator, ShiftScaleOperator
 
 
 __all__ = ["AbstractExponentiator", "ExactExponentiator", "NoExponentiator"]
-
-type Order = int | None
-
-
-def min_order(*orders: Order) -> Order:
-    finite = [order for order in orders if order is not None]
-    return min(finite) if finite else None
 
 
 class NotExponentiableError(Exception):
@@ -227,7 +221,7 @@ class DelegatingExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](
         The minimum of the intrinsic order and the orders of the exponentiators of each
         child of op, queried via op_child.tree_order for each child of op
         """
-        return min_order(self.order, *(child.tree_order for child in op.children))
+        return min(self.order, *(child.tree_order for child in op.children))
 
 
 class ExactExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](AbstractExponentiator[Op, S]):
@@ -250,7 +244,7 @@ class ExactExponentiator[Op: "Operator[Any]", S: AbstractState[Any]](AbstractExp
 
     @property
     def order(self) -> Order:
-        return None
+        return EXACT
 
     def count(
         self,
@@ -284,7 +278,7 @@ class ShiftScaleExp[S: AbstractState[Any]](DelegatingExponentiator["ShiftScaleOp
 
     @property
     def order(self) -> Order:
-        return None
+        return EXACT
 
 
 class NoExponentiator(AbstractExponentiator):
@@ -318,4 +312,4 @@ class NoExponentiator(AbstractExponentiator):
 
     @property
     def order(self) -> Order:
-        raise NotExponentiableError("Cannot compute order of NoExponentatiator")
+        return UNDEFINED

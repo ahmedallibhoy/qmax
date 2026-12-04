@@ -12,7 +12,8 @@ from jaxtyping import Array, PRNGKeyArray, Scalar, ScalarLike
 from .._introspect import CountDict, CountDictKey
 from .._types import ComplexScalarLike
 from ..hilbert_space import AbstractHilbertSpace, AbstractState
-from .base import AbstractExponentiator, Order
+from ..order import TOLERANCE, Order
+from .base import AbstractExponentiator
 
 if TYPE_CHECKING:
     from ..operator import Operator
@@ -437,7 +438,7 @@ class TruncatedTaylorExponentiator(AbstractExponentiator):
 
     @property
     def order(self) -> Order:
-        return None
+        return TOLERANCE
 
     def count(
         self,

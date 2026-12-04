@@ -7,8 +7,9 @@ import jax.numpy as jnp
 from jaxtyping import Array, ArrayLike
 
 from .._types import ComplexScalarLike
-from ..exponentiators.base import AbstractExponentiator, ExactExponentiator, Order
+from ..exponentiators.base import AbstractExponentiator, ExactExponentiator
 from ..operator import AbstractDiagonalOperator, Operator
+from ..order import EXACT, Order
 from .spatial_discretization import (
     AbstractPotentialEnergy,
     SpatialDiscretization,
@@ -101,7 +102,7 @@ class PseudoSpectralExponentiator(
         return PseudoSpectralPotentialEnergy
 
     def effective_order(self, op: PseudoSpectralPotentialEnergy) -> Order:
-        return None if op.domain.lossless else 1
+        return EXACT if op.domain.lossless else Order(1)
 
 
 class PseudoSpectralPotentialEnergy(AbstractPotentialEnergy[PseudoSpectralState]):

@@ -6,15 +6,17 @@ import numpy as np
 from jaxtyping import Array
 
 from ._types import ComplexArrayLike
+from .order import Order
 
 __all__ = [
     "AbstractTimeStepper",
-    "Midpoint", 
-    "CFET_r4_e2", 
-    "CFET_r4_e3opt", 
-    "CFET_r4_e4opt", 
-    "CFET_r6_e4opt_cplx"
+    "Midpoint",
+    "CFET_r4_e2",
+    "CFET_r4_e3opt",
+    "CFET_r4_e4opt",
+    "CFET_r6_e4opt_cplx",
 ]
+
 
 def _gl_rule(n):
     x, w = np.polynomial.legendre.leggauss(n)
@@ -24,7 +26,7 @@ def _gl_rule(n):
 class AbstractTimeStepper(eqx.Module):
     num_nodes: eqx.AbstractClassVar[int]
     weights: eqx.AbstractClassVar[ComplexArrayLike]
-    order: eqx.AbstractClassVar[int]
+    order: eqx.AbstractClassVar[Order]
 
     @property
     def quad_rule(self) -> tuple[ComplexArrayLike, ComplexArrayLike]:
@@ -44,7 +46,7 @@ class Midpoint(AbstractTimeStepper):
     """
 
     num_nodes: ClassVar[int] = 1
-    order: ClassVar[int] = 2
+    order: ClassVar[Order] = Order(2)
     weights: ClassVar[ComplexArrayLike] = np.array([[1.0]])
 
 
@@ -60,7 +62,7 @@ class CFET_r4_e2(AbstractTimeStepper):
     """
 
     num_nodes: ClassVar[int] = 2
-    order: ClassVar[int] = 4
+    order: ClassVar[Order] = Order(4)
     weights: ClassVar[ComplexArrayLike] = np.array(
         [
             [0.25 + (3.0**0.5) / 6, 0.25 - (3.0**0.5) / 6],
@@ -81,7 +83,7 @@ class CFET_r4_e3opt(AbstractTimeStepper):
     """
 
     num_nodes: ClassVar[int] = 3
-    order: ClassVar[int] = 4
+    order: ClassVar[Order] = Order(4)
     weights: ClassVar[ComplexArrayLike] = np.array(
         [
             [0.3025568331880237, -0.03333333333333335, 0.00577650014530972],
@@ -103,7 +105,7 @@ class CFET_r4_e4opt(AbstractTimeStepper):
     """
 
     num_nodes: ClassVar[int] = 3
-    order: ClassVar[int] = 4
+    order: ClassVar[Order] = Order(4)
     weights: ClassVar[ComplexArrayLike] = np.array(
         [
             [0.2463347584748155, -0.0469610812011527, 0.0119511881315244],
@@ -126,7 +128,7 @@ class CFET_r6_e4opt_cplx(AbstractTimeStepper):
     """
 
     num_nodes: ClassVar[int] = 3
-    order: ClassVar[int] = 6
+    order: ClassVar[Order] = Order(6)
     weights: ClassVar[ComplexArrayLike] = np.array(
         [
             [

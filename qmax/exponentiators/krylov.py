@@ -11,8 +11,9 @@ from .._types import ComplexScalarLike
 from ..eig import op_spectral_bounds_lanczos
 from ..hilbert_space import AbstractState
 from ..lanczos import lanczos
+from ..order import TOLERANCE, Order
 from ..utils import over_batch
-from .base import AbstractExponentiator, Order
+from .base import AbstractExponentiator
 
 if TYPE_CHECKING:
     from ..operator import Operator
@@ -90,7 +91,7 @@ class KrylovExponentiator(AbstractExponentiator):
 
     @property
     def order(self) -> Order:
-        return None
+        return TOLERANCE
 
     def count(
         self,

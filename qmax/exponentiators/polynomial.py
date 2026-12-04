@@ -12,7 +12,8 @@ from .._types import ComplexScalarLike
 from ..chebyshev import chebyshev
 from ..eig import op_spectral_bounds_lanczos
 from ..hilbert_space import AbstractState
-from .base import AbstractExponentiator, Order
+from ..order import TOLERANCE, Order
+from .base import AbstractExponentiator
 
 if TYPE_CHECKING:
     from ..operator import Operator
@@ -117,7 +118,7 @@ class ChebyshevExponentiator(AbstractExponentiator):
 
     @property
     def order(self) -> Order:
-        return None
+        return TOLERANCE
 
     def count(
         self,

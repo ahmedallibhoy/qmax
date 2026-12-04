@@ -14,7 +14,8 @@ from .._internal import _update_field
 from .._introspect import CountDict, CountDictKey, Path
 from .._types import ComplexScalarLike, RealArrayLike
 from ..hilbert_space import AbstractState
-from .base import AbstractExponentiator, Order
+from ..order import Order
+from .base import AbstractExponentiator
 from .split import AbstractSplitMethod
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ class AbstractCompositionMethod(eqx.Module):
 
     @property
     @abstractmethod
-    def composed_order(self) -> int:
+    def composed_order(self) -> Order:
         pass
 
 
@@ -70,8 +71,8 @@ class Yoshida(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 4
+    def composed_order(self) -> Order:
+        return Order(4)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -96,8 +97,8 @@ class Suzuki(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 4
+    def composed_order(self) -> Order:
+        return Order(4)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -121,8 +122,8 @@ class Symmetric_r6_s7(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 6
+    def composed_order(self) -> Order:
+        return Order(6)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -154,8 +155,8 @@ class Symmetric_r6_s9(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 6
+    def composed_order(self) -> Order:
+        return Order(6)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -189,8 +190,8 @@ class Symmetric_r8_s15(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 8
+    def composed_order(self) -> Order:
+        return Order(8)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -230,8 +231,8 @@ class Symmetric_r8_s17(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 8
+    def composed_order(self) -> Order:
+        return Order(8)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -270,8 +271,8 @@ class Symmetric_r10_s31(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 10
+    def composed_order(self) -> Order:
+        return Order(10)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -324,8 +325,8 @@ class Symmetric_r10_s33(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 10
+    def composed_order(self) -> Order:
+        return Order(10)
 
     @property
     def weights(self) -> RealArrayLike:
@@ -380,8 +381,8 @@ class Symmetric_r10_s35(AbstractCompositionMethod):
     """
 
     @property
-    def composed_order(self) -> int:
-        return 10
+    def composed_order(self) -> Order:
+        return Order(10)
 
     @property
     def weights(self) -> RealArrayLike:

@@ -6,6 +6,7 @@ from .eig import *
 from .exponentiators import *
 from .generator import *
 from .generic_quasioperators import *
+from .order import *
 from .propagator import *
 from .spaces import *
 from .tensor import *
