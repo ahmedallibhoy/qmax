@@ -130,8 +130,8 @@ class SpatialDiscretization[S: SpatiallyDiscretizedState[Any]](AbstractHilbertSp
     def potential_energy(
         self,
         *,
-        potential_fn: Optional[Callable] = None,
-        potential_values: Optional[ArrayLike] = None,
+        potential_fn: Callable | None = None,
+        potential_values: ArrayLike | None = None,
         **kwargs,
     ) -> Operator[S]:
         return self.potential_type(
@@ -158,8 +158,8 @@ class AbstractPotentialEnergy[S: SpatiallyDiscretizedState[Any]](AbstractHermiti
         self,
         domain: SpatialDiscretization,
         *,
-        potential_fn: Optional[Callable] = None,
-        potential_values: Optional[ArrayLike] = None,
+        potential_fn: Callable | None = None,
+        potential_values: ArrayLike | None = None,
     ):
         self.domain = domain
 

@@ -105,51 +105,6 @@ class AbstractPropagator(eqx.Module):
         progressbar: bool = False,
         adjoint: AbstractAdjoint = ReversibleAdjoint(),
     ) -> PropagateResult:
-        r"""
-        Computes $U(t_0, t_1; u)\psi_0$. This method optionally can
-        save intermediate values over the integration interval, and computes
-        a cost function of the form
-        $J(\psi_0, u) = V(t_1, \psi(t_1)) + \int_{t_0}^{t_1}\ell(t, \psi(t), u(t))dt$.
-
-        Args:
-            y0 (AbstractState): initial condition
-            controls (tuple[AbstractControl, ...]): Control inputs to apply to the system
-                if `Propagator` was constructed using a `ControlledOperator` (
-                see [Controlled Operator](operators/controlled.md)). The number of provided controls
-                must equal the number inputs to the controlled Hamiltonian.
-            running_cost_fn (callable): Function with signature `running_cost_fn(t, y, u)`
-                returning a scalar. `Propagator` records the integral of this function over the
-                integration interval.
-            terminal_cost_fn (callable): Function with signature `terminal_cost_fn(t, y)` returning
-                a scalar. `Propagator` records the value `terminal_cost_fn(t1, y1)`.
-            save_fn (callable):  Function with signature `save_fn(t, y, u)` returning a PyTree.
-                `Propagator` records `save_function(t, y, u)` every `save_every` steps over the
-                integration interval.
-            save_every (int | None): Number of steps per call to `save_fn`, e.g. if
-                `save_every=2` then every other step is saved. If `save_every=None` then `save_fn`
-                is called only on the first and last steps of the integration.
-            progressbar (bool): Whether to display a tqdm progress bar.
-            adjoint (AbstractAdjoint): How to differentatate `propagate`,
-                see [Adjoints](adjoints.md).
-
-        Returns:
-            A `PropagateResult` object containing the following fields:
-
-                - **`y0`** – The initial state
-
-                - **`y1`** – The terminal state
-
-                - **`ys`** – PyTree of saved values across the integration interval
-
-                - **`ts`** – The times of the saved values
-
-                - **`running_cost`** – The total
-                    running cost $\int_{t_0}^{t_1}\ell(t, u(t), \psi(t))dt$
-
-                - **`terminal_cost`** – The terminal cost $V(t_1, \psi(t_1))$
-
-                - **`total_cost`** – The sum of `running_cost` and `terminal_cost`
-        """
 
         if save_every is None:
             save_every = self.num_steps
@@ -211,26 +166,6 @@ class Propagator(AbstractPropagator):
         timestepper: AbstractTimeStepper = Midpoint(),
         adapt: bool = True,
     ):
-        """
-        Constructs a Propagator.
-
-        Args:
-            op (Operator | AbstractTimeVaryingOperator | ControlledOperator): The Hamiltonian
-                of the system.
-            t0 (ScalarLike): The initial time.
-            t1 (ScalarLike): The terminal time.
-            num_steps (int | None): The number of steps the integration method should take.
-                Cannot be used with `dt_max`. If `num_steps=None` and `dt_max=None` then the number
-                of steps is 1.
-            dt_max (int | None):  The maximum stepsize of the integrator.
-                Cannot be used with `num_steps`.
-            timestepper (AbstractTimeStepper): The timestepping method,
-                see [Timesteppers](timesteppers.md).
-            adapt (bool): Whether the operator should be adapted.
-                This parameter is ignored if the Hamiltonian is a `AbstractTimeVaryingOperator`
-                or `ControlledOperator`.
-        """
-
         self.t0 = float(t0)
         self.t1 = float(t1)
         self.timestepper = timestepper
@@ -291,49 +226,6 @@ class Propagator(AbstractPropagator):
         return y_next
 
     def count_step(self, t: RealScalarLike, dt: RealScalarLike) -> CountDict:
-        """
-        Produces a `CountDict` object tabulating the number of matvecs, adjoint matvecs,
-            exponential actions, and solves required by each operator in the expression tree of the
-            Hamiltonian to compute one stage of the integration method.
-
-        Args:
-            t (ScalarLike): The time of the stage
-            dt (ScalarLike): The stepsize
-
-        Returns:
-            A `CountDict` object representing the interface counts of the leaves of the Hamiltonian
-                operator for one stage of the time integration method at time `t` with
-                stepsize `dt`.
-
-        Example:
-        ```python
-        import qmax as qx
-
-        hilbert_space = qx.spaces.FiniteDifference(
-            x0=(-10, -10), x1=(10, 10), num_steps=(500, 500)
-        )
-
-        L = hilbert_space.laplacian()
-        V = hilbert_space.potential_energy(lambda x: 0.5 * (x @ x))
-        H = -0.5 * L + V
-
-        U = qx.Propagator(H, t0=0.0, t1=1.0, dt_max=0.01)
-        print(U.count_step(U.t0, U.dt).tree())
-        ```
-
-        ```
-        1.0 * (-0.5 * Laplacian + FiniteDifferencePotentialEnergy)
-        └─ (-0.5 * Laplacian + FiniteDifferencePotentialEnergy)
-           ├─ FiniteDifferencePotentialEnergy ·······················  exp_actions=2
-           └─ -0.5 * Laplacian
-              └─ Laplacian
-                 ├─ Laplacian1D(axis=0) ·····························  actions=1, solves=1
-                 └─ Laplacian1D(axis=1) ·····························  actions=1, solves=1
-        ─────────────────────────────────────────────────────────────
-        total:                                                         actions=2, solves=2, exp_actions=2
-        ```
-        """  # noqa: E501
-
         c = CountDict()
         t_quad, _ = self.quad_rule
         u_quad = {k: jnp.zeros(self.timestepper.num_nodes) for k in self.op.all_inputs}
