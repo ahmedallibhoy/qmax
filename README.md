@@ -51,3 +51,24 @@ y0 = y0 / y0.norm()
 result = U.propagate(y0)
 y1 = result.y1
 ```
+
+## Road map
+
+This project is currently in the pre-release stage. The API should be considered unstable
+since it is almost certain that future updates will introduce backward-incompatible changes.
+
+However, if you are interested in geometric numerical methods and the unique approach
+adopted by qmax, please check it out!
+There are a lot interesting extensions I have planned in the medium-to-long term including:
+
+- Detailed benchmarking of various exponentiation and timestepping methods
+- Memory efficient matrix-free eigensolvers
+- Nonlinear and quasi-linear Schrödinger equations
+- Open quantum systems:
+    - Density matrices
+    - Stochastic unraveling schemes of Lindbladians
+    - Dynamical low-rank approximations of quantum master equations
+- Support for arbitrary / user-generated spatial meshes
+
+If you have a specific need or an idea for an interesting feature,
+please contact me!
