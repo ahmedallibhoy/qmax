@@ -104,22 +104,22 @@ class AbstractHilbertSpace[S: AbstractState[Any]](eqx.Module):
         coeffs = [y.coeffs[(None,) * (max_rank - y.rank) + (Ellipsis,)] for y in ys]
         return self.from_coeffs(jnp.concatenate(coeffs, axis))
 
-    def identity(self) -> Operator[S]:
+    def identity(self, **kwargs) -> Operator[S]:
         from .generic_operators import Identity
 
-        return Identity(self)
+        return Identity(self, **kwargs)
 
-    def zero_operator(self) -> Operator[S]:
+    def zero_operator(self, **kwargs) -> Operator[S]:
         from .generic_operators import Zero
 
-        return Zero(self)
+        return Zero(self, **kwargs)
 
-    def gram(self) -> Operator[S]:
+    def gram(self, **kwargs) -> Operator[S]:
         from .generic_operators import Gram, Identity
 
         if _overrides(type(self), "innerp", AbstractHilbertSpace):
-            return Gram(self)
-        return Identity(self)
+            return Gram(self, **kwargs)
+        return Identity(self, **kwargs)
 
 
 class AbstractState[H: AbstractHilbertSpace[Any]](eqx.Module):

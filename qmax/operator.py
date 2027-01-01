@@ -539,6 +539,7 @@ class MatMulOperator[S: AbstractState[Any]](Operator[S]):
         self,
         A: Operator[S],
         B: Operator[S],
+        *,
         exponentiator: AbstractExponentiator = NoExponentiator(),
         name: str | None = None,
     ):

@@ -10,6 +10,7 @@ import jax.numpy as jnp
 from jaxtyping import Array, ArrayLike, Scalar
 
 from .._types import ComplexScalarLike
+from ..exponentiators.base import AbstractExponentiator
 from ..hilbert_space import AbstractHilbertSpace, AbstractState
 from ..operator import AbstractHermitianOperator, Operator
 
@@ -124,7 +125,7 @@ class SpatialDiscretization[S: SpatiallyDiscretizedState[Any]](AbstractHilbertSp
     def potential_type(self) -> type[AbstractPotentialEnergy]:
         raise NotImplementedError
 
-    def laplacian(self) -> Operator[S]:
+    def laplacian(self, **kwargs) -> Operator[S]:
         raise NotImplementedError
 
     def potential_energy(
@@ -138,15 +139,13 @@ class SpatialDiscretization[S: SpatiallyDiscretizedState[Any]](AbstractHilbertSp
             self, potential_fn=potential_fn, potential_values=potential_values, **kwargs
         )
 
-    def position(self, axis: int = 0) -> Operator[S]:
-        if self.spatial_dim == 1:
-            X = self.potential_energy(potential_values=self.x_range)
-            return X.with_name("Position")
+    def position(self, axis: int = 0, *, name: str | None = None, **kwargs) -> Operator[S]:
+        if name is None:
+            name = "Position" if self.spatial_dim == 1 else f"Position(axis={axis})"
 
-        X = self.potential_energy(potential_values=self.x_ranges[axis])
-        return X.with_name(f"Position(axis={axis})")
+        return self.potential_energy(potential_values=self.x_meshgrid[axis], name=name, **kwargs)
 
-    def momentum(self, axis: int) -> Operator[S]:
+    def momentum(self, axis: int, **kwargs) -> Operator[S]:
         raise NotImplementedError
 
 
@@ -160,8 +159,14 @@ class AbstractPotentialEnergy[S: SpatiallyDiscretizedState[Any]](AbstractHermiti
         *,
         potential_fn: Callable | None = None,
         potential_values: ArrayLike | None = None,
+        exponentiator: AbstractExponentiator | None = None,
+        name: str | None = None,
     ):
         self.domain = domain
+        self.name = name
+
+        if exponentiator is not None:
+            self.exponentiator = exponentiator
 
         if potential_fn is None and potential_values is None:
             raise ValueError("Either potential_fntion or potential_values must be provided")

@@ -169,22 +169,25 @@ class FiniteDifference(
     def from_values(self, values: ArrayLike) -> FiniteDifferenceState:
         return self.from_coeffs(self.flatten(jnp.asarray(values)))
 
-    def laplacian(self) -> KroneckerSum:
+    def laplacian(self, *, name: str | None = "Laplacian", **kwargs) -> KroneckerSum:
         op_list = [
             _FiniteDifference1DLaplacian(
                 cast(_FiniteDifference1D, self[idx]), name=f"Laplacian1D(axis={idx})"
             )
             for idx in range(self.num_factors)
         ]
-        return self.kron_sum(op_list).with_name("Laplacian")
+        return self.kron_sum(op_list, name=name, **kwargs)
 
     @property
     def potential_type(self) -> type[AbstractPotentialEnergy]:
         return FiniteDifferencePotentialEnergy
 
-    def momentum(self, axis: int = 0) -> LiftOperator:
+    def momentum(self, axis: int = 0, *, name: str | None = None, **kwargs) -> LiftOperator:
+        if name is None:
+            name = f"Momentum(axis={axis})"
+
         op = _FiniteDifference1DMomentum(cast(_FiniteDifference1D, self[axis]))
-        return self.lift(op, axis).with_name(f"Momentum(axis={axis})")
+        return self.lift(op, axis, name=name, **kwargs)
 
 
 class FiniteDifferencePotentialEnergy(AbstractPotentialEnergy[FiniteDifferenceState]):

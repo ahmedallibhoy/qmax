@@ -74,11 +74,11 @@ class PseudoSpectral(SpatialDiscretization[PseudoSpectralState]):
     def potential_type(self) -> type[AbstractPotentialEnergy]:
         return PseudoSpectralPotentialEnergy
 
-    def laplacian(self) -> PseudoSpectralLaplacian:
-        return PseudoSpectralLaplacian(self)
+    def laplacian(self, **kwargs) -> PseudoSpectralLaplacian:
+        return PseudoSpectralLaplacian(self, **kwargs)
 
-    def momentum(self, axis: int = 0) -> PseudoSpectralMomentum:
-        return PseudoSpectralMomentum(self, axis)
+    def momentum(self, axis: int = 0, **kwargs) -> PseudoSpectralMomentum:
+        return PseudoSpectralMomentum(self, axis, **kwargs)
 
 
 class PseudoSpectralLaplacian(AbstractDiagonalOperator[PseudoSpectralState]):

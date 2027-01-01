@@ -33,8 +33,8 @@ class TwoLevel(NLevel[TwoLevelState]):
     def __init__(self):
         self._dim = 2
 
-    def pauli(self, axis) -> PauliOperator:
-        return PauliOperator(self, axis)
+    def pauli(self, axis, **kwargs) -> PauliOperator:
+        return PauliOperator(self, axis, **kwargs)
 
 
 class AbstractPauliOperator[S: AbstractState[Any]](AbstractHermitianOperator[S]):
@@ -95,8 +95,8 @@ class Qubits(TensorPower[QubitsState]):
         self.factorspace = TwoLevel()
         self.power = num_bits
 
-    def pauli_product(self, ax_list: list[str]) -> PauliProduct:
-        return PauliProduct(self, ax_list)
+    def pauli_product(self, ax_list: list[str], **kwargs) -> PauliProduct:
+        return PauliProduct(self, ax_list, **kwargs)
 
 
 class PauliProduct(AbstractPauliOperator[QubitsState], KroneckerProduct[QubitsState]):
@@ -106,6 +106,7 @@ class PauliProduct(AbstractPauliOperator[QubitsState], KroneckerProduct[QubitsSt
         self,
         domain: Qubits,
         ax_list: list[str],
+        *,
         exponentiator: AbstractExponentiator = ExactExponentiator(),
         name: str | None = None,
     ):

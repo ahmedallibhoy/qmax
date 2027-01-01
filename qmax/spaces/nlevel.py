@@ -46,11 +46,11 @@ class NLevel[S: NLevelState[Any] = NLevelState](AbstractHilbertSpace[S]):
         y = y / y.norm()
         return y
 
-    def annihilator(self) -> Annihilator[S]:
-        return Annihilator(self)
+    def annihilator(self, **kwargs) -> Annihilator[S]:
+        return Annihilator(self, **kwargs)
 
-    def creator(self) -> Creator[S]:
-        return Creator(self)
+    def creator(self, **kwargs) -> Creator[S]:
+        return Creator(self, **kwargs)
 
 
 def annihilate(y: NLevelState[Any]):

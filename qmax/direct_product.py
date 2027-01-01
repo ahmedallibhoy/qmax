@@ -5,11 +5,11 @@ from typing import Any, Callable, ClassVar, Iterable, Sequence
 import equinox as eqx
 import jax
 import jax.numpy as jnp
-from jaxtyping import Array, Scalar
+from jaxtyping import Array, ArrayLike, Scalar
 
-from ._introspect import CountDictKey, InterfaceCount
+from ._introspect import Count, CountDictKey, InterfaceCount
 from ._types import ComplexScalarLike
-from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator
+from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator, NoExponentiator
 from .hilbert_space import AbstractHilbertSpace, AbstractState
 from .operator import IncompatibleDomainError, Operator
 from .order import EXACT, Order
@@ -54,18 +54,23 @@ class AbstractDirectProductSpace[S: DirectProductState[Any]](AbstractHilbertSpac
         return self.from_coeffs(coeffs)
 
     def innerp(self, y1: S, y2: S) -> Scalar:
-        return jnp.sum(
+        return (1.0 / self.num_factors) * jnp.sum(
             jnp.array([y1.factor(idx) @ y2.factor(idx) for idx in range(self.num_factors)]), axis=0
         )
 
     def block_diagonal_operator(
-        self, op_list: Iterable[Operator]
+        self, op_list: Iterable[Operator], **kwargs
     ) -> AbstractDirectProductOperator[S]:
 
         op_list = tuple(op_list)
         if len(set(op_list)) == 1:  # TODO: this seems problematic
-            return HomogeneousBlockDiagonalOperator(self, children=(op_list[0],))
-        return BlockDiagonalOperator(self, children=op_list)
+            return HomogeneousBlockDiagonalOperator(self, children=(op_list[0],), **kwargs)
+        return BlockDiagonalOperator(self, children=op_list, **kwargs)
+
+    def homogeneous_block_operator(
+        self, diag_op: Operator, offdiag_op: Operator, *, adj: ArrayLike | None = None, **kwargs
+    ) -> HomogeneousBlockOperator[S]:
+        return HomogeneousBlockOperator(self, diag_op, offdiag_op, adj=adj, **kwargs)
 
 
 class DirectProduct[S: DirectProductState[Any] = DirectProductState](AbstractDirectProductSpace[S]):
@@ -190,17 +195,22 @@ class BlockDiagonalOperator[S: DirectProductState[Any]](AbstractDirectProductOpe
         )
 
 
-def apply_along_batch(fn: Callable[[AbstractState], AbstractState], y: DirectProductState):
+def apply_along_batch(
+    fn: Callable[[AbstractState], AbstractState], y: DirectProductState, *, reshape=True
+):
+
     hs = y.hilbert_space
     fs = hs.factor(0)
-
     vmap_fn = lambda c: fn(fs.from_coeffs(c)).coeffs
 
     coeffs_in = y.coeffs.reshape(*y.coeffs.shape[:-1], hs.num_factors, fs.dim)
     coeffs_out = jax.vmap(vmap_fn, in_axes=-2, out_axes=-2)(coeffs_in)
-    coeffs_out = coeffs_out.reshape(*coeffs_out.shape[:-2], hs.dim)
 
-    return hs.from_coeffs(coeffs_out)
+    if reshape:
+        coeffs_out = coeffs_out.reshape(*coeffs_out.shape[:-2], hs.dim)
+        return hs.from_coeffs(coeffs_out)
+    else:
+        return fs.from_coeffs(coeffs_out)
 
 
 class HomogeneousBlockDiagonalExp[S: DirectProductState[Any]](
@@ -242,11 +252,11 @@ class HomogeneousBlockDiagonalOperator[S: DirectProductState[Any]](
 
     def action(self, y: S) -> S:
         (A,) = self.children
-        return apply_along_batch(lambda z: A.action(z), y)
+        return apply_along_batch(A.action, y)
 
     def adj_action(self, y: S) -> S:
         (A,) = self.children
-        return apply_along_batch(lambda z: A.adj_action(z), y)
+        return apply_along_batch(A.adj_action, y)
 
     def _solve(self, b: S, scale: ComplexScalarLike = -1.0, shift: ComplexScalarLike = 0.0) -> S:
         (A,) = self.children
@@ -285,6 +295,90 @@ class HomogeneousBlockDiagonalOperator[S: DirectProductState[Any]](
         )
 
 
+class HomogeneousBlockOperator[S: DirectProductState[Any]](AbstractDirectProductOperator[S]):
+    adj: Array
+
+    def __init__(
+        self,
+        domain: AbstractDirectProductSpace[S],
+        diag_op: Operator[Any],
+        offdiag_op: Operator[Any],
+        *,
+        adj: ArrayLike | None = None,
+        exponentiator: AbstractExponentiator = NoExponentiator(),
+        name: str | None = None,
+    ):
+
+        self.domain = domain
+        self.children = (diag_op, offdiag_op)
+
+        if adj is None:
+            adj = jnp.ones((self.domain.num_factors, self.domain.num_factors))
+            adj = adj - jnp.eye(self.domain.num_factors)
+
+        self.adj = jnp.asarray(adj)
+        self.exponentiator = exponentiator
+        self.name = name
+
+    def __check_init__(self):
+        diag_op, offdiag_op = self.children
+
+        for idx in range(self.domain.num_factors):
+            if diag_op.domain != self.domain[idx]:
+                raise IncompatibleDomainError(
+                    f"Domain at index {idx} is {self.domain[idx]} but "
+                    f"diagonal operator acts on {diag_op.domain}"
+                )
+
+            if offdiag_op.domain != self.domain[idx]:
+                raise IncompatibleDomainError(
+                    f"Domain at index {idx} is {self.domain[idx]} but "
+                    f"offdiagonal operator acts on {offdiag_op.domain}"
+                )
+
+    def action(self, y: S) -> S:
+        diag_op, offdiag_op = self.children
+        y1 = apply_along_batch(diag_op.action, y)
+        y_offdiag = apply_along_batch(offdiag_op.action, y, reshape=False)
+        coeffs = jnp.einsum("nm,...md->...nd", self.adj, y_offdiag.coeffs)
+        y2 = self.domain.from_coeffs(coeffs.reshape(*coeffs.shape[:-2], self.domain.dim))
+        return y1 + y2
+
+    def adj_action(self, y: S) -> S:
+        diag_op, offdiag_op = self.children
+        y1 = apply_along_batch(diag_op.adj_action, y)
+        y_offdiag = apply_along_batch(offdiag_op.adj_action, y, reshape=False)
+        coeffs = jnp.einsum("nm,...md->...nd", self.adj.conj().T, y_offdiag.coeffs)
+        y2 = self.domain.from_coeffs(coeffs.reshape(*coeffs.shape[:-2], self.domain.dim))
+        return y1 + y2
+
+    def to_matrix(self) -> Array:
+        diag_op, offdiag_op = self.children
+        mat_list = [diag_op.to_matrix() for _ in range(self.domain.num_factors)]
+        D = jax.scipy.linalg.block_diag(*mat_list)
+        X = jnp.kron(self.adj, offdiag_op.to_matrix())
+        return D + X
+
+    def adjoint(self) -> Operator[S]:
+        diag_op, offdiag_op = self.children
+        return HomogeneousBlockOperator(self.domain, diag_op.H, offdiag_op.H, adj=self.adj.conj().T)
+
+    def interface_count(
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
+    ) -> InterfaceCount:
+
+        diag_op, offdiag_op = self.children
+        key = self.count_key(parent_key, child_idx)
+        c_diag = diag_op.interface_count(key, 0)
+        c_offdiag = offdiag_op.interface_count(key, 1)
+
+        return InterfaceCount(
+            action=self.domain.num_factors * (c_diag.action | c_offdiag.action),
+            adj_action=self.domain.num_factors * (c_diag.adj_action | c_offdiag.adj_action),
+            solve={key: Count(solves=1)},
+            exp_action=None,
+        )
+
+
 # TODO:
 #   1. Block operator
-#   2. Homogenous block operator

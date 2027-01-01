@@ -123,14 +123,14 @@ class AbstractTensorSpace[S: TensorState[Any]](AbstractHilbertSpace[S]):
         gram = self.kron_prod([self.factor(idx).gram() for idx in range(self.num_factors)])
         return jnp.sum(jnp.conj(y1.coeffs) * gram(y2).coeffs, axis=-1)
 
-    def lift(self, op: Operator, factor_idx: int) -> LiftOperator[S]:
-        return LiftOperator(self, op, factor_idx)
+    def lift(self, op: Operator, factor_idx: int, **kwargs) -> LiftOperator[S]:
+        return LiftOperator(self, op, factor_idx, **kwargs)
 
-    def kron_sum(self, op_list: Iterable[Operator]) -> KroneckerSum[S]:
-        return KroneckerSum(self, children=op_list)
+    def kron_sum(self, op_list: Iterable[Operator], **kwargs) -> KroneckerSum[S]:
+        return KroneckerSum(self, children=op_list, **kwargs)
 
-    def kron_prod(self, op_list: Iterable[Operator]) -> KroneckerProduct[S]:
-        return KroneckerProduct(self, children=op_list)
+    def kron_prod(self, op_list: Iterable[Operator], **kwargs) -> KroneckerProduct[S]:
+        return KroneckerProduct(self, children=op_list, **kwargs)
 
 
 class TensorProduct[S: TensorState[Any] = TensorState](AbstractTensorSpace[S]):
@@ -204,7 +204,15 @@ class LiftOperator[S: TensorState[Any]](AbstractTensorOperator[S]):
     factor_idx: int
     exponentiator: AbstractExponentiator = eqx.field(default=LiftExp(), kw_only=True)
 
-    def __init__(self, domain: AbstractTensorSpace[S], A: Operator, factor_idx: int):
+    def __init__(
+        self,
+        domain: AbstractTensorSpace[S],
+        A: Operator,
+        factor_idx: int,
+        *,
+        exponentiator: AbstractExponentiator = LiftExp(),
+        name: str | None = None,
+    ):
 
         self.domain = domain
         self.children = (A,)
@@ -213,6 +221,8 @@ class LiftOperator[S: TensorState[Any]](AbstractTensorOperator[S]):
             factor_idx = factor_idx % self.num_factors
 
         self.factor_idx = factor_idx
+        self.exponentiator = exponentiator
+        self.name = name
 
     def __check_init__(self):
         (A,) = self.children
