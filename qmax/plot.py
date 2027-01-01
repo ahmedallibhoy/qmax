@@ -3,7 +3,7 @@ from jaxtyping import Array, ScalarLike
 from matplotlib.axes import Axes
 from matplotlib.colors import LinearSegmentedColormap, to_rgb
 
-from .spaces.spatial_discretization import SpatiallyDiscretizedState
+from .hilbert_spaces.spatial_discretization import SpatiallyDiscretizedState
 
 __all__ = ["angle_mesh"]
 

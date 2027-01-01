@@ -11,7 +11,7 @@ from jaxtyping import Array, PyTree
 from ._introspect import CountDict
 from ._types import ComplexArrayLike, RealScalarLike
 from .generator import AbstractGenerator
-from .hilbert_space import AbstractState
+from .hilbert_spaces.base import AbstractState
 from .order import Order
 
 if TYPE_CHECKING:

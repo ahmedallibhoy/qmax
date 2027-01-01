@@ -15,7 +15,7 @@ from ._types import ComplexArrayLike, RealScalarLike
 from .adjoint import AbstractAdjoint, ReversibleAdjoint
 from .control import AbstractControl, ControlInput
 from .generator import AbstractGenerator, ConstantGenerator, OperatorLike
-from .hilbert_space import AbstractHilbertSpace, AbstractState
+from .hilbert_spaces.base import AbstractHilbertSpace, AbstractState
 from .operator import Operator
 from .timestepper import AbstractTimeStepper, Midpoint
 

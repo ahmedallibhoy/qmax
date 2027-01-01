@@ -7,9 +7,8 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import PRNGKeyArray
 
-from .hilbert_space import AbstractState
-
 if TYPE_CHECKING:
+    from .hilbert_spaces.base import AbstractState
     from .operator import Operator
 
 

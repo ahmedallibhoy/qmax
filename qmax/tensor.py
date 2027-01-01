@@ -14,7 +14,7 @@ from ._introspect import Count, CountDictKey, InterfaceCount
 from ._types import ComplexScalarLike
 from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator
 from .generic_operators import Identity
-from .hilbert_space import AbstractHilbertSpace, AbstractState
+from .hilbert_spaces.base import AbstractHilbertSpace, AbstractState
 from .operator import IncompatibleDomainError, Operator
 from .order import EXACT, Order
 

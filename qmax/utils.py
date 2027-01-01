@@ -1,9 +1,10 @@
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
 import jax
 import jax.numpy as jnp
 
-from .hilbert_space import AbstractState
+if TYPE_CHECKING:
+    from .hilbert_spaces.base import AbstractState
 
 __all__ = ["zeros_like", "stack", "unstack", "over_batch"]
 

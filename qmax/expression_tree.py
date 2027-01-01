@@ -8,7 +8,7 @@ from jaxtyping import ScalarLike
 
 from ._internal import _update_field
 from ._introspect import CountDictKey, Path, _rows
-from .hilbert_space import AbstractHilbertSpace, AbstractState
+from .hilbert_spaces.base import AbstractHilbertSpace, AbstractState
 
 
 class IncompatibleDomainError(TypeError):

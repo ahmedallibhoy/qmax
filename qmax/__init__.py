@@ -1,4 +1,4 @@
-from . import exponentiators, plot, spaces, utils
+from . import exponentiators, hilbert_spaces, plot, utils
 from .adjoint import *
 from .control import *
 from .direct_product import *
@@ -6,9 +6,9 @@ from .eig import *
 from .exponentiators import *
 from .generator import *
 from .generic_quasioperators import *
+from .hilbert_spaces import *
 from .order import *
 from .propagator import *
-from .spaces import *
 from .tensor import *
 from .timestepper import *
 

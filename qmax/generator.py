@@ -10,7 +10,7 @@ from ._types import ComplexArrayLike, ComplexScalarLike, RealArrayLike, RealScal
 from .control import AbstractControl, ControlInput
 from .exponentiators.split import AbstractSplitMethod, Strang
 from .expression_tree import ExpressionTree
-from .hilbert_space import AbstractState
+from .hilbert_spaces.base import AbstractState
 from .operator import AddOperator, IncompatibleDomainError, Operator
 from .order import UNDEFINED, Order
 

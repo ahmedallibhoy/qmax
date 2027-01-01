@@ -6,10 +6,10 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, PRNGKeyArray, Scalar
 
-from .hilbert_space import AbstractState
 from .lanczos import lanczos
 
 if TYPE_CHECKING:
+    from .hilbert_spaces.base import AbstractState
     from .operator import Operator
 
 __all__ = ["op_eigh", "op_eigh_lanczos", "op_spectral_bounds_lanczos"]

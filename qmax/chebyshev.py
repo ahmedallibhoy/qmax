@@ -5,9 +5,8 @@ from typing import TYPE_CHECKING
 import jax
 from jaxtyping import Array
 
-from .hilbert_space import AbstractState
-
 if TYPE_CHECKING:
+    from .hilbert_spaces.base import AbstractState
     from .operator import Operator
 
 

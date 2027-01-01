@@ -11,11 +11,11 @@ from jaxtyping import Array, PRNGKeyArray, Scalar, ScalarLike
 
 from .._introspect import CountDict, CountDictKey
 from .._types import ComplexScalarLike
-from ..hilbert_space import AbstractHilbertSpace, AbstractState
 from ..order import TOLERANCE, Order
 from .base import AbstractExponentiator
 
 if TYPE_CHECKING:
+    from ..hilbert_spaces.base import AbstractHilbertSpace, AbstractState
     from ..operator import Operator
 
 

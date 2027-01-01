@@ -12,7 +12,7 @@ from .exponentiators.base import AbstractExponentiator, ExactExponentiator
 from .operator import AbstractHermitianOperator
 
 if TYPE_CHECKING:
-    from .hilbert_space import AbstractState
+    from .hilbert_spaces.base import AbstractState
 
 
 class Identity[S: AbstractState[Any]](AbstractHermitianOperator[S]):

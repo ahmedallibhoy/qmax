@@ -10,10 +10,10 @@ from jaxtyping import ScalarLike
 from .._internal import _update_field
 from .._introspect import CountDict, CountDictKey, Path
 from .._types import ComplexScalarLike, RealScalarLike
-from ..hilbert_space import AbstractState
 from ..order import EXACT, UNDEFINED, Order
 
 if TYPE_CHECKING:
+    from ..hilbert_spaces.base import AbstractState
     from ..operator import Operator, ShiftScaleOperator
 
 

@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING
 
 from .._introspect import CountDict, CountDictKey
 from .._types import ComplexScalarLike
-from ..hilbert_space import AbstractState
 from ..order import Order
 from .base import AbstractExponentiator
 
 if TYPE_CHECKING:
+    from ..hilbert_spaces.base import AbstractState
     from ..operator import Operator
 
 

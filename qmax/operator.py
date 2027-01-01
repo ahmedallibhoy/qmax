@@ -29,7 +29,7 @@ from .exponentiators.base import (
 from .exponentiators.composed_method import AbstractCompositionMethod, compose
 from .exponentiators.split import Strang
 from .expression_tree import ExpressionTree, IncompatibleDomainError
-from .hilbert_space import AbstractState
+from .hilbert_spaces.base import AbstractState
 from .order import Order
 from .utils import over_batch
 

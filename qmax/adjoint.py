@@ -11,7 +11,7 @@ import jax.numpy as jnp
 from jaxtyping import Array, PyTree, Scalar
 
 from ._types import RealScalarLike
-from .hilbert_space import AbstractState
+from .hilbert_spaces.base import AbstractState
 
 if TYPE_CHECKING:
     from .control import ControlInput

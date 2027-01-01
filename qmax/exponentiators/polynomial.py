@@ -11,11 +11,11 @@ from .._introspect import CountDict, CountDictKey
 from .._types import ComplexScalarLike
 from ..chebyshev import chebyshev
 from ..eig import op_spectral_bounds_lanczos
-from ..hilbert_space import AbstractState
 from ..order import TOLERANCE, Order
 from .base import AbstractExponentiator
 
 if TYPE_CHECKING:
+    from ..hilbert_spaces.base import AbstractState
     from ..operator import Operator
 
 

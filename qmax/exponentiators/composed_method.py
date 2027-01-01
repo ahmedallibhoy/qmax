@@ -13,12 +13,12 @@ from jaxtyping import ScalarLike
 from .._internal import _update_field
 from .._introspect import CountDict, CountDictKey, Path
 from .._types import ComplexScalarLike, RealArrayLike
-from ..hilbert_space import AbstractState
 from ..order import Order
 from .base import AbstractExponentiator
 from .split import AbstractSplitMethod
 
 if TYPE_CHECKING:
+    from ..hilbert_spaces.base import AbstractState
     from ..operator import Operator
 
 

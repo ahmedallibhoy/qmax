@@ -2,7 +2,7 @@
 
 ## Base classes for spaces
 
-::: qmax.hilbert_space.AbstractHilbertSpace
+::: qmax.AbstractHilbertSpace
     options:
         members:
             - dim
@@ -32,11 +32,11 @@
 
 ## Base classes for elements
 
-::: qmax.hilbert_space.AbstractState
+::: qmax.AbstractState
     options:
         members:
             - innerp
-            - norm 
+            - norm
             - norm2
             - expected_value
             - shape

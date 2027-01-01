@@ -8,12 +8,12 @@ import jax
 import numpy as np
 
 from .._types import ComplexScalarLike, RealArrayLike
-from ..hilbert_space import AbstractState
 from ..order import Order
 from .base import DelegatingExponentiator
 
 if TYPE_CHECKING:
     from ..generator import AbstractGenerator
+    from ..hilbert_spaces.base import AbstractState
     from ..operator import AddOperator, Operator
 
 __all__ = ["Strang", "PRK_r2_s2", "PRK_r4_s6", "PRK_r6_s10"]

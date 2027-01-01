@@ -8,8 +8,8 @@ import jax.numpy as jnp
 from ._types import ComplexArrayLike, ComplexScalarLike, RealArrayLike
 from .control import ControlInput
 from .generator import AbstractGenerator
+from .hilbert_spaces.spatial_discretization import SpatiallyDiscretizedState
 from .operator import Operator
-from .spaces.spatial_discretization import SpatiallyDiscretizedState
 
 
 class GinzburgLandauNonlinearity[S: SpatiallyDiscretizedState[Any]](AbstractGenerator[S]):

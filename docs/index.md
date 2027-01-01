@@ -31,7 +31,7 @@ pip install qmax
 import jax.numpy as jnp
 import qmax as qx
 
-hilbert_space = qx.spaces.FiniteDifference(x0=-10, x1=10, num_steps=500)
+hilbert_space = qx.FiniteDifference(x0=-10, x1=10, num_steps=500)
 L = hilbert_space.laplacian()
 V = hilbert_space.potential_energy(lambda x: 0.5 * x**2)
 H = -0.5 * L + V
