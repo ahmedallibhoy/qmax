@@ -10,6 +10,7 @@ from jaxtyping import Array
 from ._types import ComplexScalarLike
 from .exponentiators.base import AbstractExponentiator, ExactExponentiator
 from .operator import AbstractHermitianOperator
+from .utils import phi1
 
 if TYPE_CHECKING:
     from .hilbert_spaces.base import AbstractState
@@ -65,3 +66,30 @@ class Gram[S: AbstractState[Any]](AbstractHermitianOperator[S]):
     def to_matrix(self) -> Array:
         Y = self.domain.from_coeffs(jnp.eye(self.domain.dim))
         return jnp.conj(self.action(Y).coeffs)
+
+
+class LowRankOperator[S: AbstractState[Any]](AbstractHermitianOperator[S]):
+    """Σ_{ij} C_{ij} outer(vi, vj)"""
+
+    vectors: S
+    coeffs: Array
+    exponentiator: AbstractExponentiator = eqx.field(default=ExactExponentiator(), kw_only=True)
+
+    @property
+    def rank(self) -> int:
+        return self.vectors.shape[0]
+
+    def project(self, y: S) -> Array:
+        return jax.vmap(lambda b: self.domain.innerp(b, y))(self.vectors)
+
+    def action(self, y: S) -> S:
+        return self.vectors.contract(jnp.tensordot(self.coeffs, self.project(y), axes=1))
+
+    def exp_action(self, h: ComplexScalarLike, y: S) -> S:
+        gram = jax.vmap(self.project, out_axes=1)(self.vectors)
+        P = h * phi1(h * self.coeffs @ gram) @ self.coeffs
+        return y + self.vectors.contract(jnp.tensordot(P, self.project(y), axes=1))
+
+    def to_matrix(self) -> Array:
+        duals = jax.vmap(self.domain.gram().action)(self.vectors)
+        return self.vectors.coeffs.T @ self.coeffs @ duals.coeffs.conj()

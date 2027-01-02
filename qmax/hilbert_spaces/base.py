@@ -33,6 +33,8 @@ def _coeff_index(idx: Index) -> tuple[Index, ...]:
 
 class AbstractHilbertSpace[S: AbstractState[Any]](eqx.Module):
     state_type: eqx.AbstractClassVar[type[AbstractState]]
+
+    # TODO: composite spaces do not inherit hbar properly
     hbar: float = eqx.field(default=1.0, converter=float, kw_only=True)
 
     @property
@@ -122,6 +124,11 @@ class AbstractHilbertSpace[S: AbstractState[Any]](eqx.Module):
         if _overrides(type(self), "innerp", AbstractHilbertSpace):
             return Gram(self, **kwargs)
         return Identity(self, **kwargs)
+
+    def low_rank_operator(self, vectors: S, coeffs: ArrayLike, **kwargs) -> Operator[S]:
+        from ..generic_operators import LowRankOperator
+
+        return LowRankOperator(self, vectors, jnp.asarray(coeffs), **kwargs)
 
 
 class AbstractState[H: AbstractHilbertSpace[Any]](eqx.Module):

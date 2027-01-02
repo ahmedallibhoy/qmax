@@ -1,6 +1,6 @@
 from abc import abstractmethod
 from functools import reduce
-from typing import Any, Callable, ClassVar, Iterable, Sequence
+from typing import Any, ClassVar, Iterable, Sequence
 
 import equinox as eqx
 import jax
@@ -9,10 +9,15 @@ from jaxtyping import Array, ArrayLike, Scalar
 
 from ._introspect import Count, CountDictKey, InterfaceCount
 from ._types import ComplexScalarLike
-from .exponentiators.base import AbstractExponentiator, DelegatingExponentiator, NoExponentiator
+from .exponentiators.base import (
+    AbstractExponentiator,
+    DelegatingExponentiator,
+    NoExponentiator,
+)
 from .hilbert_spaces.base import AbstractHilbertSpace, AbstractState
 from .operator import IncompatibleDomainError, Operator
 from .order import EXACT, Order
+from .utils import over_batch
 
 __all__ = ["DirectProductState", "DirectProduct", "DirectPower"]
 
@@ -62,15 +67,7 @@ class AbstractDirectProductSpace[S: DirectProductState[Any]](AbstractHilbertSpac
         self, op_list: Iterable[Operator], **kwargs
     ) -> AbstractDirectProductOperator[S]:
 
-        op_list = tuple(op_list)
-        if len(set(op_list)) == 1:  # TODO: this seems problematic
-            return HomogeneousBlockDiagonalOperator(self, children=(op_list[0],), **kwargs)
-        return BlockDiagonalOperator(self, children=op_list, **kwargs)
-
-    def homogeneous_block_operator(
-        self, diag_op: Operator, offdiag_op: Operator, *, adj: ArrayLike | None = None, **kwargs
-    ) -> HomogeneousBlockOperator[S]:
-        return HomogeneousBlockOperator(self, diag_op, offdiag_op, adj=adj, **kwargs)
+        return BlockDiagonalOperator(self, children=tuple(op_list), **kwargs)
 
 
 class DirectProduct[S: DirectProductState[Any] = DirectProductState](AbstractDirectProductSpace[S]):
@@ -104,6 +101,44 @@ class DirectPower[S: DirectProductState[Any] = DirectProductState](AbstractDirec
     @property
     def dim_list(self) -> list[int]:
         return [self.factorspace.dim for _ in range(self.power)]
+
+    def to_batch(self, y: S) -> AbstractState:
+        coeffs = y.coeffs.reshape(*y.shape, self.num_factors, self.factorspace.dim)
+        return self.factorspace.from_coeffs(coeffs)
+
+    def from_batch(self, y: AbstractState) -> S:
+        if y.hilbert_space != self.factorspace:
+            raise ValueError(
+                f"Expected a batch of states on {self.factorspace} but received "
+                f"states on {y.hilbert_space}"
+            )
+        return self.from_coeffs(y.coeffs.reshape(*y.shape[:-1], self.dim))
+
+    def batched_block_diagonal_operator(
+        self, batched_op: Operator, **kwargs
+    ) -> BatchedBlockDiagonalOperator[S]:
+        return BatchedBlockDiagonalOperator(self, batched_op, **kwargs)
+
+    def homogeneous_block_diagonal_operator(
+        self, op: Operator[Any], **kwargs
+    ) -> HomogeneousBlockDiagonalOperator[S]:
+        return HomogeneousBlockDiagonalOperator(self, children=(op,), **kwargs)
+
+    def homogeneous_block_operator(
+        self,
+        diag_op: Operator | None = None,
+        offdiag_op: Operator | None = None,
+        *,
+        adj: ArrayLike | None = None,
+        **kwargs,
+    ) -> HomogeneousBlockOperator[S]:
+
+        if diag_op is None:
+            diag_op = self.factor(0).zero_operator()
+        if offdiag_op is None:
+            offdiag_op = self.factor(0).identity()
+
+        return HomogeneousBlockOperator(self, diag_op, offdiag_op, adj=adj, **kwargs)
 
 
 class BlockDiagonalExp[S: DirectProductState[Any]](
@@ -195,22 +230,99 @@ class BlockDiagonalOperator[S: DirectProductState[Any]](AbstractDirectProductOpe
         )
 
 
-def apply_along_batch(
-    fn: Callable[[AbstractState], AbstractState], y: DirectProductState, *, reshape=True
+class BatchedBlockDiagonalExp[S: DirectProductState[Any]](
+    DelegatingExponentiator["BatchedBlockDiagonalOperator[S]", S]
 ):
+    def schedule(
+        self, op: BatchedBlockDiagonalOperator[S]
+    ) -> Sequence[tuple[int, ComplexScalarLike, int]]:
 
-    hs = y.hilbert_space
-    fs = hs.factor(0)
-    vmap_fn = lambda c: fn(fs.from_coeffs(c)).coeffs
+        return [(0, 1, op.domain.num_factors)]
 
-    coeffs_in = y.coeffs.reshape(*y.coeffs.shape[:-1], hs.num_factors, fs.dim)
-    coeffs_out = jax.vmap(vmap_fn, in_axes=-2, out_axes=-2)(coeffs_in)
+    @property
+    def operator_type(self) -> type[BatchedBlockDiagonalOperator[S]]:
+        return BatchedBlockDiagonalOperator
 
-    if reshape:
-        coeffs_out = coeffs_out.reshape(*coeffs_out.shape[:-2], hs.dim)
-        return hs.from_coeffs(coeffs_out)
-    else:
-        return fs.from_coeffs(coeffs_out)
+    def exp(self, op: BatchedBlockDiagonalOperator[S], h: ComplexScalarLike, y: S) -> S:
+        return op._map_blocks(lambda A, z: A.exp(h, z), y)
+
+    @property
+    def order(self) -> Order:
+        return EXACT
+
+
+# TODO: does not support adapt()
+class BatchedBlockDiagonalOperator[S: DirectProductState[Any]](AbstractDirectProductOperator[S]):
+    domain: DirectPower[S] = eqx.field(static=True)
+
+    def __init__(
+        self,
+        domain: DirectPower[S],
+        batched_op: Operator[Any],
+        *,
+        exponentiator: AbstractExponentiator = BatchedBlockDiagonalExp(),
+        name: str | None = None,
+    ):
+        self.domain = domain
+        self.children = (batched_op,)
+        self.exponentiator = exponentiator
+        self.name = name
+
+    def __check_init__(self):
+        if not isinstance(self.domain, DirectPower):
+            raise IncompatibleDomainError(
+                f"{type(self).__name__} acts on a direct power but received "
+                f"domain of type {type(self.domain).__name__}"
+            )
+
+        (batched_op,) = self.children
+        if batched_op.domain != self.domain.factorspace:
+            raise IncompatibleDomainError(
+                f"Factor space is {self.domain.factorspace} but "
+                f"diagonal operator acts on {batched_op.domain}"
+            )
+
+    def _map_blocks(self, fn, y: S) -> S:
+        (batched_op,) = self.children
+        hs = self.domain
+        single = lambda z: hs.from_batch(eqx.filter_vmap(fn)(batched_op, hs.to_batch(z)))
+        return over_batch(single, y)
+
+    def action(self, y: S) -> S:
+        return self._map_blocks(lambda A, z: A.action(z), y)
+
+    def adj_action(self, y: S) -> S:
+        return self._map_blocks(lambda A, z: A.adj_action(z), y)
+
+    def _solve(self, b: S, scale: ComplexScalarLike = -1.0, shift: ComplexScalarLike = 0.0) -> S:
+        return self._map_blocks(lambda A, z: A._solve(z, scale, shift), b)
+
+    def to_matrix(self) -> Array:
+        (batched_op,) = self.children
+        n, dim = self.domain.num_factors, self.domain.dim
+        mats = eqx.filter_vmap(lambda A: A.to_matrix())(batched_op)
+        return jnp.einsum("nm,nij->nimj", jnp.eye(n), mats).reshape(dim, dim)
+
+    def adjoint(self) -> Operator[S]:
+        (batched_op,) = self.children
+        return BatchedBlockDiagonalOperator(
+            self.domain, eqx.filter_vmap(lambda A: A.adjoint())(batched_op)
+        )
+
+    def interface_count(
+        self, parent_key: CountDictKey | None = None, child_idx: int | None = None
+    ) -> InterfaceCount:
+
+        (A,) = self.children
+        key = self.count_key(parent_key, child_idx)
+        c = A.interface_count(key, 0)
+
+        return InterfaceCount(
+            action=self.domain.num_factors * c.action,
+            adj_action=self.domain.num_factors * c.adj_action,
+            solve=self.domain.num_factors * c.solve,
+            exp_action=None,
+        )
 
 
 class HomogeneousBlockDiagonalExp[S: DirectProductState[Any]](
@@ -228,7 +340,8 @@ class HomogeneousBlockDiagonalExp[S: DirectProductState[Any]](
 
     def exp(self, op: HomogeneousBlockDiagonalOperator[S], h: ComplexScalarLike, y: S) -> S:
         (A,) = op.children
-        return apply_along_batch(lambda z: A._exp(h, z), y)
+        Y = op.domain.to_batch(y)
+        return op.domain.from_batch(over_batch(lambda z: A._exp(h, z), Y))
 
     @property
     def order(self) -> Order:
@@ -238,32 +351,36 @@ class HomogeneousBlockDiagonalExp[S: DirectProductState[Any]](
 class HomogeneousBlockDiagonalOperator[S: DirectProductState[Any]](
     AbstractDirectProductOperator[S]
 ):
+    domain: DirectPower[S] = eqx.field(static=True)
     exponentiator: AbstractExponentiator = eqx.field(
         default=HomogeneousBlockDiagonalExp(), kw_only=True
     )
 
     def __check_init__(self):
-        for idx in range(self.domain.num_factors):
-            if self.children[0].domain != self.domain[idx]:
-                raise IncompatibleDomainError(
-                    f"Domain at index {idx} is {self.domain[idx]} but "
-                    f"operand at index {idx} acts on {self.children[0].domain}"
-                )
+        if not isinstance(self.domain, DirectPower):
+            raise IncompatibleDomainError(
+                f"{type(self).__name__} acts on a direct power but received "
+                f"domain of type {type(self.domain).__name__}"
+            )
+
+        (A,) = self.children
+        if A.domain != self.domain.factorspace:
+            raise IncompatibleDomainError(
+                f"Factor space is {self.domain.factorspace} but operand acts on {A.domain}"
+            )
 
     def action(self, y: S) -> S:
         (A,) = self.children
-        return apply_along_batch(A.action, y)
+        return self.domain.from_batch(over_batch(A.action, self.domain.to_batch(y)))
 
     def adj_action(self, y: S) -> S:
         (A,) = self.children
-        return apply_along_batch(A.adj_action, y)
+        return self.domain.from_batch(over_batch(A.adj_action, self.domain.to_batch(y)))
 
     def _solve(self, b: S, scale: ComplexScalarLike = -1.0, shift: ComplexScalarLike = 0.0) -> S:
         (A,) = self.children
-        return apply_along_batch(
-            lambda z: A._solve(z, scale, shift),
-            b,
-        )
+        B = self.domain.to_batch(b)
+        return self.domain.from_batch(over_batch(lambda z: A._solve(z, scale, shift), B))
 
     @property
     def spectral_bounds(self) -> Array:
@@ -296,11 +413,12 @@ class HomogeneousBlockDiagonalOperator[S: DirectProductState[Any]](
 
 
 class HomogeneousBlockOperator[S: DirectProductState[Any]](AbstractDirectProductOperator[S]):
+    domain: DirectPower[S] = eqx.field(static=True)
     adj: Array
 
     def __init__(
         self,
-        domain: AbstractDirectProductSpace[S],
+        domain: DirectPower[S],
         diag_op: Operator[Any],
         offdiag_op: Operator[Any],
         *,
@@ -321,36 +439,40 @@ class HomogeneousBlockOperator[S: DirectProductState[Any]](AbstractDirectProduct
         self.name = name
 
     def __check_init__(self):
+        if not isinstance(self.domain, DirectPower):
+            raise IncompatibleDomainError(
+                f"{type(self).__name__} acts on a direct power but received "
+                f"domain of type {type(self.domain).__name__}"
+            )
+
         diag_op, offdiag_op = self.children
+        if diag_op.domain != self.domain.factorspace:
+            raise IncompatibleDomainError(
+                f"Factor space is {self.domain.factorspace} but "
+                f"diagonal operator acts on {diag_op.domain}"
+            )
 
-        for idx in range(self.domain.num_factors):
-            if diag_op.domain != self.domain[idx]:
-                raise IncompatibleDomainError(
-                    f"Domain at index {idx} is {self.domain[idx]} but "
-                    f"diagonal operator acts on {diag_op.domain}"
-                )
-
-            if offdiag_op.domain != self.domain[idx]:
-                raise IncompatibleDomainError(
-                    f"Domain at index {idx} is {self.domain[idx]} but "
-                    f"offdiagonal operator acts on {offdiag_op.domain}"
-                )
+        if offdiag_op.domain != self.domain.factorspace:
+            raise IncompatibleDomainError(
+                f"Factor space is {self.domain.factorspace} but "
+                f"offdiagonal operator acts on {offdiag_op.domain}"
+            )
 
     def action(self, y: S) -> S:
         diag_op, offdiag_op = self.children
-        y1 = apply_along_batch(diag_op.action, y)
-        y_offdiag = apply_along_batch(offdiag_op.action, y, reshape=False)
-        coeffs = jnp.einsum("nm,...md->...nd", self.adj, y_offdiag.coeffs)
-        y2 = self.domain.from_coeffs(coeffs.reshape(*coeffs.shape[:-2], self.domain.dim))
-        return y1 + y2
+        Y = self.domain.to_batch(y)
+        Z = over_batch(offdiag_op.action, Y)
+        coeffs = jnp.einsum("nm,...md->...nd", self.adj, Z.coeffs)
+        coupled = self.domain.factorspace.from_coeffs(coeffs)
+        return self.domain.from_batch(over_batch(diag_op.action, Y) + coupled)
 
     def adj_action(self, y: S) -> S:
         diag_op, offdiag_op = self.children
-        y1 = apply_along_batch(diag_op.adj_action, y)
-        y_offdiag = apply_along_batch(offdiag_op.adj_action, y, reshape=False)
-        coeffs = jnp.einsum("nm,...md->...nd", self.adj.conj().T, y_offdiag.coeffs)
-        y2 = self.domain.from_coeffs(coeffs.reshape(*coeffs.shape[:-2], self.domain.dim))
-        return y1 + y2
+        Y = self.domain.to_batch(y)
+        Z = over_batch(offdiag_op.adj_action, Y)
+        coeffs = jnp.einsum("nm,...md->...nd", self.adj.conj().T, Z.coeffs)
+        coupled = self.domain.factorspace.from_coeffs(coeffs)
+        return self.domain.from_batch(over_batch(diag_op.adj_action, Y) + coupled)
 
     def to_matrix(self) -> Array:
         diag_op, offdiag_op = self.children
